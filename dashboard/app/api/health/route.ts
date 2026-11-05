@@ -1,9 +1,9 @@
-import { BRIDGE_URL, bridgeFetch } from "@/lib/bridge";
+import { BRIDGE_URL, authorize, bridgeFetch } from "@/lib/bridge";
 import { supabaseEnabled } from "@/lib/supabase/env";
 
 export const dynamic = "force-dynamic";
 
-export async function GET() {
+export async function GET(req: Request) {
   let bridge: unknown = null;
   let error: string | undefined;
   try {
@@ -11,6 +11,11 @@ export async function GET() {
     bridge = await r.json();
   } catch (e) {
     error = e instanceof Error ? e.message : String(e);
+  }
+  // public liveness only; the browsing state (current URL, tabs, clients) needs the same auth as the proxy
+  if (bridge && typeof bridge === "object" && (await authorize(req))) {
+    const b = bridge as Record<string, unknown>;
+    bridge = { ok: b.ok, name: b.name, version: b.version, protocol: b.protocol, mode: b.mode, uptimeSec: b.uptimeSec };
   }
   return Response.json({
     ok: true,

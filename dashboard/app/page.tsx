@@ -48,7 +48,7 @@ export default function Home() {
   useEffect(() => {
     const tick = async () => {
       try {
-        setHealth(await (await fetch("/api/health")).json());
+        setHealth(await (await fetch("/api/health", { headers: headers() })).json());
         const r = await fetch(`/api/events?since=${since.current}`, { headers: headers() });
         const j = await r.json();
         if (j.ok && j.events?.length) {
