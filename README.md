@@ -4,7 +4,7 @@
 
 **A gore-neon panda necromancer that raises dead DOMs and hands them to your AI agents.**
 
-MV3 Chrome extension · CDP/Playwright bridge · MCP server · WebSocket stream · neon dashboard
+MV3 Chrome extension · CDP/Playwright bridge · MCP server · WebSocket stream · neon dashboard · Supabase persistence
 
 </div>
 
@@ -32,6 +32,7 @@ That's the vibe. Underneath it's a sober, typed, tested toolkit for browser auto
 | **Recording** | CDP `Page.startScreencast` frames → MP4 (ffmpeg, variable frame rate) · `tabCapture` + offscreen `MediaRecorder` WebM · Playwright `recordVideo` |
 | **Bridges** | `attach` to your live Chrome · `launch` a controlled Chromium · `extension` mode over WebSocket |
 | **Agent APIs** | MCP (stdio + Streamable HTTP, 15 tools), WebSocket (`/ws`), HTTP (`/api/command`) |
+| **Persistence (optional)** | Supabase sink: sessions + console/network/action events → Postgres (RLS), screenshots/HAR/videos → private Storage bucket, live feed over Realtime, magic-link auth on the dashboard |
 | **UI** | React side panel + popup: rain, blood splatter, glitch buttons, hip-hop loading screen, WebAudio-synthesized boom-bap on success |
 
 <p align="center">
@@ -65,7 +66,8 @@ flowchart LR
       UI[side panel + popup]
     end
   end
-  DASH[dashboard/ Next.js on Vercel / Firebase]:::d
+  DASH[dashboard/ Next.js on Vercel]:::d
+  SB[(Supabase<br/>Postgres · Storage · Realtime · Auth)]:::c
   CORE[(packages/core<br/>snapshot · refs · markdown · actions · HAR)]:::c
 
   CD & CU -- stdio --> MCP
@@ -80,6 +82,8 @@ flowchart LR
   UI <--> SW
   DRV --> REC
   DASH -- HTTPS proxy --> WS
+  DRV -. optional sink .-> SB
+  SB -. realtime + signed URLs .-> DASH
   CORE -. injected .-> PW & LIVE
   CORE -. bundled .-> CS
   classDef a fill:#12001c,stroke:#ff2bd6,color:#fff
@@ -99,12 +103,12 @@ pandaforge/
 ├── packages/core/        # shared DOM brain + wire protocol + HAR builder (TS)
 ├── extension/            # MV3 extension (esbuild): background SW, content, page hook, offscreen, React UI
 ├── bridge/               # Node bridge: drivers (launch/attach/extension/remote), WS, HTTP, MCP, recorder
-├── dashboard/            # Next.js App Router control room (Vercel / Firebase App Hosting / Docker)
+├── dashboard/            # Next.js App Router control room (Vercel / Docker), optional Supabase Auth
 ├── hf-space/             # Gradio + Playwright Hugging Face Space (sdk: docker)
 ├── examples/             # Claude Desktop + Cursor MCP configs, Node WS, Python, Anthropic examples
 ├── scripts/              # e2e extension test, UI preview renderer
 ├── docker/ Dockerfile docker-compose.yml
-├── .idx/dev.nix firebase.json   # Firebase Studio / App Hosting
+├── supabase/             # config.toml, migrations (sessions/events/artifacts + RLS, storage bucket, realtime), PGlite test
 └── .env.example LICENSE
 ```
 
@@ -166,6 +170,7 @@ All three implement one `Driver` interface (`bridge/src/drivers/types.ts`), so e
 | `PANDAFORGE_HEADLESS` | `true` | launch mode |
 | `PANDAFORGE_RECORD_DIR` | `./recordings` | MP4/WebM output |
 | `PANDAFORGE_START_URL`, `PANDAFORGE_VIEWPORT`, `PANDAFORGE_FOLLOW_TABS`, `PANDAFORGE_CHROME_PATH`, `PANDAFORGE_CORS_ORIGIN` | | |
+| `SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY` + `PANDAFORGE_SUPABASE_OWNER_ID` | off | enable the Supabase sink (see [Supabase](#supabase-optional-persistence--auth)) |
 
 ## MCP setup
 
@@ -196,6 +201,10 @@ docker compose up --build
 # bridge → http://localhost:8787  ·  dashboard → http://localhost:3000
 ```
 
+With a local Supabase stack (`npm run supabase -- start`, needs Docker), set in `.env`:
+`SUPABASE_URL=http://host.docker.internal:54321` (the bridge container reaches the host), `NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321`
+(the browser reaches it), plus the keys printed by `supabase status`. The `NEXT_PUBLIC_*` values are dashboard **build args**, so re-run `--build` after changing them.
+
 The root `Dockerfile` uses `mcr.microsoft.com/playwright:v1.64.0-noble` (Chromium + deps), adds ffmpeg and Xvfb, and
 runs the bridge in launch mode. Headed-in-container: `PANDAFORGE_HEADLESS=false PANDAFORGE_XVFB=1`.
 
@@ -205,23 +214,55 @@ runs the bridge in launch mode. Headed-in-container: `PANDAFORGE_HEADLESS=false 
 
 ### Vercel (dashboard)
 
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2FYOUR_USER%2Fpandaforge&root-directory=dashboard&project-name=pandaforge-dashboard&env=PANDAFORGE_BRIDGE_URL,PANDAFORGE_TOKEN,DASHBOARD_ACCESS_KEY&envDescription=Bridge%20URL%2C%20bridge%20token%20and%20a%20dashboard%20access%20key)
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2FYOUR_USER%2Fpandaforge&root-directory=dashboard&project-name=pandaforge-dashboard&env=PANDAFORGE_BRIDGE_URL,PANDAFORGE_TOKEN,DASHBOARD_ACCESS_KEY&envDescription=Bridge%20URL%2C%20bridge%20token%20and%20a%20dashboard%20access%20key%20(Supabase%20vars%20are%20optional%2C%20see%20README))
 
-- Root directory: `dashboard`. Env: `PANDAFORGE_BRIDGE_URL` (public HTTPS URL of your bridge), `PANDAFORGE_TOKEN`, `DASHBOARD_ACCESS_KEY` (required on Vercel; the UI asks for it).
+- Root directory: `dashboard`. Env: `PANDAFORGE_BRIDGE_URL` (public HTTPS URL of your bridge), `PANDAFORGE_TOKEN`, and
+  `DASHBOARD_ACCESS_KEY` (required on Vercel unless Supabase Auth is configured; the UI asks for it).
+- Optional Supabase Auth: add the **Supabase integration** (Vercel → Integrations → Supabase → connect a project). It injects
+  `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` (newer projects: `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`; both work).
+  Then add `DASHBOARD_ALLOWED_EMAILS` (and/or `PANDAFORGE_SUPABASE_OWNER_ID`) yourself and **redeploy**, because public vars are inlined at build time.
+  The integration also adds `SUPABASE_SERVICE_ROLE_KEY` as a server-only var. The dashboard never reads it; you can delete it from the Vercel project.
 - ⚠ **Vercel Functions can't host the bridge.** The bridge needs long-lived WebSockets (extension + agents) and a real browser,
   so run it in Docker (Render, Fly.io, Railway, a VPS, a Hugging Face Docker Space, or your laptop behind a tunnel like
   `cloudflared tunnel --url http://localhost:8787`). The dashboard only proxies short HTTP calls to it.
 
-### Firebase Studio / App Hosting
+### Supabase (optional persistence + auth)
 
-<a href="https://studio.firebase.google.com/import?url=https%3A%2F%2Fgithub.com%2FYOUR_USER%2Fpandaforge"><img height="32" alt="Open in Firebase Studio" src="https://cdn.firebasestudio.dev/btn/open_dark_32.svg"></a>
+Everything works without Supabase. Turn it on to keep a history of sessions, logs and artifacts, watch events live, and log in with a magic link.
 
-- `.idx/dev.nix` gives a workspace with Node 20, ffmpeg and Nix Chromium. It runs `npm install && npm run build` on create,
-  starts the bridge on start, and previews the dashboard.
-- ⚠ Google is **sunsetting Firebase Studio** (shutdown March 22, 2027; new workspace creation and sign-ups were disabled on June 22, 2026).
-  The button only works for accounts that still have Studio access. Otherwise, use the same repo in Google AI Studio / Antigravity, or deploy the dashboard with **Firebase App Hosting**, which is separate and still available:
-  `firebase init apphosting` → backend `pandaforge-dashboard`, root `dashboard` (see `firebase.json` + `dashboard/apphosting.yaml`),
-  then `firebase apphosting:secrets:set pandaforge-token` and `pandaforge-dashboard-key`.
+| table / object | contents |
+| --- | --- |
+| `public.sessions` | one row per bridge run (mode, host, agent, start/end) |
+| `public.events` | console / network / action / log / status entries as `jsonb` (append-only, published to Realtime) |
+| `public.artifacts` | metadata for screenshots, HAR files and videos stored in the private `artifacts` bucket at `<owner>/<session>/…` |
+
+Row Level Security on all three: users read and write only rows where `owner_id = auth.uid()`. Storage policies do the same on the first path folder.
+
+1. **Create the schema** in your project (dashboard → New project, then):
+   ```bash
+   npm run supabase -- login
+   npm run supabase -- link --project-ref YOUR_PROJECT_REF
+   npm run supabase -- db push          # applies supabase/migrations/*.sql (tables, RLS, bucket, realtime)
+   ```
+   No CLI? Paste `supabase/migrations/*_pandaforge_schema.sql`, then `*_pandaforge_storage.sql`, into **SQL Editor → Run**.
+2. **Auth → URL Configuration**: Site URL = your dashboard URL, and add `https://YOUR-DASHBOARD.vercel.app/auth/callback` to the redirect URLs.
+   Email (magic link) is enabled by default. The built-in mailer is heavily rate-limited, so configure custom SMTP for real use.
+   Consider turning off "Allow new users to sign up" once your account exists.
+3. **Create your user**: sign in on the dashboard once with a magic link (or Auth → Users → Add user), then copy its **User UID**.
+4. **Bridge** (Docker / Render / HF Space secrets, never the browser or extension):
+   ```bash
+   SUPABASE_URL=https://YOUR_PROJECT_REF.supabase.co
+   SUPABASE_SERVICE_ROLE_KEY=…          # Settings → API (or a sb_secret_… key in SUPABASE_SECRET_KEY)
+   PANDAFORGE_SUPABASE_OWNER_ID=<User UID from step 3>
+   ```
+   `/health` then reports `supabase.enabled: true` with insert, upload and drop counters. The sink batches writes, never blocks or
+   fails a command, redacts `authorization`/`cookie`-style headers and typed text, and drops request bodies unless `PANDAFORGE_SUPABASE_LOG_BODIES=true`.
+5. **Dashboard** (Vercel): integration vars from above + `DASHBOARD_ALLOWED_EMAILS=you@example.com`. The UI and `/api/*` now require a signed-in user.
+   Bridge control is allowed only for allow-listed emails or the owner UID. `x-dashboard-key: $DASHBOARD_ACCESS_KEY` keeps working for scripts.
+   The page gains a **realtime** feed tab and an **artifacts** gallery (1-hour signed URLs).
+
+**Local stack** (needs Docker): `npm run supabase -- start` serves API `http://127.0.0.1:54321`, Studio `:54323`, and the Mailpit inbox for
+magic links at `:54324`, and applies the migrations. Use the printed anon/publishable and service-role/secret keys. Reset with `npm run supabase -- db reset`.
 
 ### Hugging Face Spaces
 
@@ -242,6 +283,8 @@ Two options:
 ```bash
 npm run typecheck              # core + extension + bridge
 npm run build:all              # + next build of the dashboard
+npm test                       # bridge unit tests (Supabase sink with a mocked client + fake REST/Storage server)
+                               # + supabase/migrations applied to PGlite with RLS/storage/realtime assertions
 npm run e2e:extension          # loads extension/dist in Playwright Chromium, runs the extension-mode suite
 npm run preview:ui             # renders popup + side panel → docs/preview-*.png
 npm run watch -w extension     # rebuild on change, then reload in chrome://extensions
@@ -265,6 +308,13 @@ npm run watch -w extension     # rebuild on change, then reload in chrome://exte
 - Pages like `chrome://`, the Chrome Web Store, and PDF viewers can't be scripted by extensions.
 - **Security**: the bridge can drive a browser that's logged into your accounts. Keep it on loopback, or set `PANDAFORGE_TOKEN`
   (it is auto-generated when bound publicly) and put TLS in front. The HF lite Space refuses private/loopback targets (SSRF guard).
+
+- **Supabase sink** uses the service-role key, which bypasses RLS, so keep it on the bridge host only. Every row is stamped with
+  `PANDAFORGE_SUPABASE_OWNER_ID`, so one bridge writes for one user. Events are best-effort: on a DB error a batch is dropped
+  (counted in `/health`), never retried forever. Uploads are capped by the bucket limit (500 MiB) **and** your plan's global
+  upload limit (50 MB on Free), so long MP4s may be rejected there.
+- **Magic links can create accounts** unless you disable sign-ups. RLS keeps strangers' views empty, and `DASHBOARD_ALLOWED_EMAILS`
+  keeps them away from the bridge, but set it.
 
 ## License
 

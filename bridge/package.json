@@ -4,22 +4,28 @@
   "private": true,
   "type": "module",
   "description": "PandaForge bridge: WebSocket + MCP server with attach / launch / extension drivers.",
-  "bin": { "pandaforge-bridge": "dist/server.js", "pandaforge-mcp": "dist/mcp-stdio.js" },
+  "bin": {
+    "pandaforge-bridge": "dist/server.js",
+    "pandaforge-mcp": "dist/mcp-stdio.js"
+  },
   "scripts": {
     "build": "npm run build -w @pandaforge/core --prefix .. && node build.mjs",
     "dev": "tsx watch src/server.ts",
     "start": "node dist/server.js",
     "mcp": "node dist/mcp-stdio.js",
     "typecheck": "tsc -p tsconfig.json",
-    "smoke": "node dist/smoke.js"
+    "smoke": "node dist/smoke.js",
+    "test": "node --import tsx --test src/**/*.test.ts"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",
+    "@supabase/supabase-js": "^2.119.0",
     "playwright": "1.64.0",
     "ws": "^8.22.1",
     "zod": "^4.1.0"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.5.15",
     "@pandaforge/core": "0.1.0",
     "@types/node": "^22.0.0",
     "@types/ws": "^8.18.0",

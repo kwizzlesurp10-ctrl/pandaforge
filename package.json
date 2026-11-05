@@ -20,6 +20,9 @@
     "dev:bridge": "npm run dev -w bridge",
     "dev:dashboard": "npm run dev -w dashboard",
     "smoke": "npm run smoke -w bridge",
+    "test": "npm test -w bridge && npm run test:db",
+    "test:db": "node supabase/tests/migrations.pglite.mjs",
+    "supabase": "npx -y supabase@latest",
     "e2e:extension": "node scripts/e2e-extension.mjs",
     "preview:ui": "node scripts/ui-preview.mjs",
     "icons": "npm run icons -w extension"

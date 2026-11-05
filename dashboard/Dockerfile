@@ -9,6 +9,13 @@ COPY bridge/package.json bridge/
 COPY extension/package.json extension/
 RUN PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm ci -w dashboard --include-workspace-root
 COPY dashboard dashboard
+# optional Supabase Auth: public values are inlined into the client bundle at build time
+ARG NEXT_PUBLIC_SUPABASE_URL=""
+ARG NEXT_PUBLIC_SUPABASE_ANON_KEY=""
+ARG NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=""
+ENV NEXT_PUBLIC_SUPABASE_URL=$NEXT_PUBLIC_SUPABASE_URL \
+    NEXT_PUBLIC_SUPABASE_ANON_KEY=$NEXT_PUBLIC_SUPABASE_ANON_KEY \
+    NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=$NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
 ENV NEXT_TELEMETRY_DISABLED=1 NEXT_OUTPUT=standalone
 RUN npm run build -w dashboard
 

@@ -12,6 +12,10 @@ services:
       PANDAFORGE_START_URL: ${PANDAFORGE_START_URL:-https://example.com}
       # attach mode from inside Docker → your host Chrome: http://host.docker.internal:9222
       PANDAFORGE_CDP_URL: ${PANDAFORGE_CDP_URL:-http://host.docker.internal:9222}
+      # optional Supabase sink. Local stack from `npx supabase start` → http://host.docker.internal:54321
+      SUPABASE_URL: ${SUPABASE_URL:-}
+      SUPABASE_SERVICE_ROLE_KEY: ${SUPABASE_SERVICE_ROLE_KEY:-}
+      PANDAFORGE_SUPABASE_OWNER_ID: ${PANDAFORGE_SUPABASE_OWNER_ID:-}
     extra_hosts: ["host.docker.internal:host-gateway"]
     volumes: ["pandaforge-data:/data"]
     shm_size: "1gb"
@@ -21,12 +25,21 @@ services:
     build:
       context: .
       dockerfile: dashboard/Dockerfile
+      args:
+        # NEXT_PUBLIC_* are inlined at build time. Leave empty to build without Supabase Auth.
+        # The browser must reach this URL, so use http://127.0.0.1:54321 for a local stack (not host.docker.internal).
+        NEXT_PUBLIC_SUPABASE_URL: ${NEXT_PUBLIC_SUPABASE_URL:-}
+        NEXT_PUBLIC_SUPABASE_ANON_KEY: ${NEXT_PUBLIC_SUPABASE_ANON_KEY:-}
+        NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:-}
     image: pandaforge-dashboard
     ports: ["3000:3000"]
     environment:
       PANDAFORGE_BRIDGE_URL: http://bridge:8787
       PANDAFORGE_TOKEN: ${PANDAFORGE_TOKEN}
-      DASHBOARD_ACCESS_KEY: ${DASHBOARD_ACCESS_KEY:?set DASHBOARD_ACCESS_KEY in .env}
+      # set DASHBOARD_ACCESS_KEY and/or Supabase Auth; with neither, the bridge proxy answers 403
+      DASHBOARD_ACCESS_KEY: ${DASHBOARD_ACCESS_KEY:-}
+      DASHBOARD_ALLOWED_EMAILS: ${DASHBOARD_ALLOWED_EMAILS:-}
+      PANDAFORGE_SUPABASE_OWNER_ID: ${PANDAFORGE_SUPABASE_OWNER_ID:-}
     depends_on: [bridge]
     restart: unless-stopped
 

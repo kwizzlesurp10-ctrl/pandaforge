@@ -1,9 +1,9 @@
-import { accessDenied, bridgeFetch } from "@/lib/bridge";
+import { authorize, bridgeFetch } from "@/lib/bridge";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(req: Request) {
-  const denied = accessDenied(req);
+  const denied = await authorize(req);
   if (denied) return denied;
   try {
     const r = await bridgeFetch("/api/sessions", { signal: AbortSignal.timeout(8000) });

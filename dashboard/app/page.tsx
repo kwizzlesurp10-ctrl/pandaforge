@@ -2,6 +2,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Rain from "./Rain";
 import { playBoomBap } from "./boombap";
+import { ArtifactsGallery, RealtimeFeed, UserBadge } from "./SupabasePanels";
+import { supabaseEnabled } from "@/lib/supabase/env";
 
 const COMMANDS: Record<string, object> = {
   navigate: { url: "https://example.com" },
@@ -32,6 +34,7 @@ export default function Home() {
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<any>(null);
   const [events, setEvents] = useState<Ev[]>([]);
+  const [feed, setFeed] = useState<"bridge" | "realtime">(supabaseEnabled ? "realtime" : "bridge");
   const since = useRef(0);
 
   useEffect(() => {
@@ -102,7 +105,9 @@ export default function Home() {
           {bridge?.driver && <span className="pill">driver: {bridge.driver.connected ? "connected" : "waiting"}</span>}
           {bridge && <span className="pill">ws clients: {bridge.clients} · mcp: {bridge.mcpSessions}</span>}
           <span className="pill dim">{health?.bridgeUrl}</span>
+          {supabaseEnabled && <span className="pill on">supabase</span>}
         </div>
+        {supabaseEnabled && <UserBadge />}
       </header>
 
       <section className="cols">
@@ -128,7 +133,16 @@ export default function Home() {
           </div>
         </div>
         <div className="panel">
-          <h2>live feed</h2>
+          <h2>
+            live feed{" "}
+            {supabaseEnabled && (
+              <span className="tabs">
+                <button className={`gbtn ${feed === "realtime" ? "sel" : ""}`} data-text="realtime" onClick={() => setFeed("realtime")}>realtime</button>
+                <button className={`gbtn ${feed === "bridge" ? "sel" : ""}`} data-text="bridge" onClick={() => setFeed("bridge")}>bridge</button>
+              </span>
+            )}
+          </h2>
+          {feed === "realtime" && supabaseEnabled ? <RealtimeFeed /> : (
           <div className="feed">
             {events.slice().reverse().map((e) => (
               <div key={e.seq} className={`ev ${e.topic} ${e.data?.level ?? ""}`}>
@@ -136,10 +150,17 @@ export default function Home() {
                 {e.topic === "network" ? `${e.data.status ?? "ERR"} ${e.data.method} ${e.data.url}` : e.topic === "console" ? `${e.data.level}: ${e.data.text}` : e.data?.msg ?? JSON.stringify(e.data).slice(0, 200)}
               </div>
             ))}
-            {!events.length && <em>no events yet — run a command or connect an agent</em>}
+            {!events.length && <em>no events yet. Run a command or connect an agent.</em>}
           </div>
+          )}
         </div>
       </section>
+      {supabaseEnabled && (
+        <section className="panel gallery-panel">
+          <h2>artifacts</h2>
+          <ArtifactsGallery />
+        </section>
+      )}
       <footer>Vercel can&apos;t hold the bridge&apos;s WebSockets — this dashboard proxies to a bridge running in Docker / Render / Fly / HF Spaces.</footer>
     </main>
   );

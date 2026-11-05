@@ -1,4 +1,5 @@
 import { BRIDGE_URL, bridgeFetch } from "@/lib/bridge";
+import { supabaseEnabled } from "@/lib/supabase/env";
 
 export const dynamic = "force-dynamic";
 
@@ -17,6 +18,7 @@ export async function GET() {
     bridgeUrl: BRIDGE_URL.replace(/\/\/.*@/, "//***@"),
     bridge,
     bridgeError: error,
-    accessKeyRequired: !!process.env.DASHBOARD_ACCESS_KEY || !!process.env.VERCEL || process.env.NODE_ENV === "production",
+    supabase: { enabled: supabaseEnabled },
+    accessKeyRequired: !supabaseEnabled && (!!process.env.DASHBOARD_ACCESS_KEY || !!process.env.VERCEL || process.env.NODE_ENV === "production"),
   });
 }

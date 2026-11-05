@@ -10,6 +10,7 @@ import { ExtensionDriver } from "./drivers/extension";
 import type { Driver } from "./drivers/types";
 import { log } from "./log";
 import { createMcpServer } from "./mcp/tools";
+import type { SupabaseSink } from "./sink/supabase";
 
 const VERSION = "0.1.0";
 
@@ -57,7 +58,19 @@ function cors(res: ServerResponse) {
   res.setHeader("access-control-expose-headers", "mcp-session-id");
 }
 
-export function createBridge(cfg: Config, driver: Driver) {
+export interface BridgeOptions {
+  /** Optional Supabase sink (see sink/supabase.ts). */
+  sink?: SupabaseSink | null;
+}
+
+export function createBridge(cfg: Config, driver: Driver, opts: BridgeOptions = {}) {
+  let sink = opts.sink ?? null;
+  if (sink) bus.on("event", sink.onBusEvent);
+  const setSink = (next: SupabaseSink | null) => {
+    if (sink) bus.off("event", sink.onBusEvent);
+    sink = next;
+    if (sink) bus.on("event", sink.onBusEvent);
+  };
   const started = Date.now();
   const clients = new Map<WebSocket, { id: string; topics: Set<string>; agent?: string; since: number }>();
   const mcpSessions = new Map<string, StreamableHTTPServerTransport>();
@@ -68,9 +81,11 @@ export function createBridge(cfg: Config, driver: Driver) {
     try {
       const result = await driver.exec(cmd as CommandName, (args ?? {}) as never, tabId);
       bus.publish("log", { level: "ok", msg: `✔ ${cmd} (${Date.now() - t0}ms)` });
+      sink?.recordCommand(cmd, args, { ok: true, result, ms: Date.now() - t0 });
       return result;
     } catch (e: any) {
       bus.publish("log", { level: "error", msg: `✖ ${cmd}: ${e?.message ?? e}` });
+      sink?.recordCommand(cmd, args, { ok: false, error: e?.message ?? String(e), ms: Date.now() - t0 });
       throw e;
     }
   };
@@ -92,6 +107,7 @@ export function createBridge(cfg: Config, driver: Driver) {
           mcpSessions: mcpSessions.size,
           uptimeSec: Math.round((Date.now() - started) / 1000),
           auth: !!cfg.token,
+          supabase: sink ? sink.stats() : { enabled: false },
         });
       }
       if (!tokenOk(cfg, req)) return send(res, 401, { ok: false, error: "bad or missing token (Authorization: Bearer <PANDAFORGE_TOKEN>)" });
@@ -213,6 +229,7 @@ export function createBridge(cfg: Config, driver: Driver) {
 
   return {
     http,
+    setSink,
     listen: () =>
       new Promise<void>((resolve, reject) => {
         http.once("error", reject);
@@ -222,6 +239,7 @@ export function createBridge(cfg: Config, driver: Driver) {
         });
       }),
     async close() {
+      if (sink) bus.off("event", sink.onBusEvent);
       for (const t of mcpSessions.values()) await t.close().catch(() => {});
       wss.clients.forEach((c) => c.close(1001));
       await new Promise((r) => http.close(r));

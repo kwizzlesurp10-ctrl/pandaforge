@@ -1,4 +1,6 @@
 import "server-only";
+import { supabaseEnabled } from "./supabase/env";
+import { getVerifiedUser } from "./supabase/server";
 
 /**
  * Server-side helper for talking to the PandaForge bridge. The bridge token never reaches the browser.
@@ -14,14 +16,37 @@ export async function bridgeFetch(path: string, init: RequestInit = {}) {
   return fetch(`${BRIDGE_URL}${path}`, { ...init, headers, cache: "no-store", signal: init.signal ?? AbortSignal.timeout(55_000) });
 }
 
-/** Guards the proxy routes. Set DASHBOARD_ACCESS_KEY in production — on Vercel it is required. */
-export function accessDenied(req: Request): Response | null {
+const deny = (status: number, error: string) => Response.json({ ok: false, error }, { status });
+
+/**
+ * Guards the bridge proxy routes. Order:
+ *  1. `x-dashboard-key` matching DASHBOARD_ACCESS_KEY → allowed (works with or without Supabase).
+ *  2. Supabase on → a verified user who is in DASHBOARD_ALLOWED_EMAILS or is PANDAFORGE_SUPABASE_OWNER_ID.
+ *     (Magic-link sign-in can create accounts, so being signed in alone is not enough to drive the browser.)
+ *  3. Supabase off → the original access-key rules (required on Vercel / in production).
+ */
+export async function authorize(req: Request): Promise<Response | null> {
   const key = process.env.DASHBOARD_ACCESS_KEY;
+  if (key && req.headers.get("x-dashboard-key") === key) return null;
+
+  if (supabaseEnabled) {
+    const user = await getVerifiedUser();
+    if (!user) return deny(401, "sign in required");
+    const allowed = (process.env.DASHBOARD_ALLOWED_EMAILS ?? "")
+      .split(",")
+      .map((s) => s.trim().toLowerCase())
+      .filter(Boolean);
+    const owner = process.env.PANDAFORGE_SUPABASE_OWNER_ID;
+    if ((user.email && allowed.includes(user.email.toLowerCase())) || (owner && user.sub === owner)) return null;
+    if (!allowed.length && !owner) return deny(403, "Set DASHBOARD_ALLOWED_EMAILS or PANDAFORGE_SUPABASE_OWNER_ID on the server to allow bridge control.");
+    return deny(403, `${user.email ?? user.sub} is not allowed to drive the bridge`);
+  }
+
   if (!key) {
-    if (process.env.VERCEL || process.env.NODE_ENV === "production" && process.env.PANDAFORGE_DASHBOARD_PUBLIC !== "1") {
-      return Response.json({ ok: false, error: "Set DASHBOARD_ACCESS_KEY on the server to enable the bridge proxy." }, { status: 403 });
+    if (process.env.VERCEL || (process.env.NODE_ENV === "production" && process.env.PANDAFORGE_DASHBOARD_PUBLIC !== "1")) {
+      return deny(403, "Set DASHBOARD_ACCESS_KEY (or configure Supabase Auth) on the server to enable the bridge proxy.");
     }
     return null;
   }
-  return req.headers.get("x-dashboard-key") === key ? null : Response.json({ ok: false, error: "bad dashboard key" }, { status: 401 });
+  return deny(401, "bad dashboard key");
 }

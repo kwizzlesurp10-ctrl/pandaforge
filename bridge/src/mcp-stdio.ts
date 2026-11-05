@@ -12,6 +12,8 @@ import { RemoteDriver } from "./drivers/remote";
 import type { Driver } from "./drivers/types";
 import { log } from "./log";
 import { createMcpServer } from "./mcp/tools";
+import { createSupabaseSinkFromEnv } from "./sink/supabase";
+import { hostname } from "node:os";
 
 async function main() {
   const cfg = loadConfig();
@@ -27,9 +29,13 @@ async function main() {
     try {
       await bridge.listen();
       await local.start();
+      // only the process that owns the port persists to Supabase
+      const sink = await createSupabaseSinkFromEnv({ mode: cfg.mode, host: hostname(), agent: "pandaforge-mcp-stdio/0.1.0" });
+      bridge.setSink(sink);
       driver = local;
       cleanup = async () => {
         await bridge.close().catch(() => {});
+        await sink?.close().catch(() => {});
         await local.close().catch(() => {});
       };
       log.info(`MCP stdio with in-process ${cfg.mode} driver; bridge on :${cfg.port}`);
