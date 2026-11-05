@@ -22,7 +22,7 @@ Headless Playwright Chromium behind a Gradio UI + API:
 
 ```python
 from gradio_client import Client
-c = Client("YOUR_USER/pandaforge")
+c = Client("YOUR_HF_USER/pandaforge")
 print(c.predict("https://example.com", api_name="/snapshot"))
 ```
 

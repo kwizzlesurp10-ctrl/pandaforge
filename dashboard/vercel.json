@@ -1,6 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "nextjs",
-  "installCommand": "npm install",
+  "installCommand": "cd .. && PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm ci -w dashboard --include-workspace-root --no-audit --no-fund",
   "buildCommand": "next build"
 }

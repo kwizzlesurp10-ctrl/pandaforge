@@ -117,7 +117,7 @@ pandaforge/
 Requires Node ≥ 20 (ffmpeg is optional and enables MP4 output).
 
 ```bash
-git clone https://github.com/YOUR_USER/pandaforge && cd pandaforge   # ← replace YOUR_USER
+git clone https://github.com/kwizzlesurp10-ctrl/pandaforge && cd pandaforge   # private repo: needs access
 npm install
 npx playwright install chromium          # browsers for launch mode
 npm run build                            # core → extension/dist → bridge/dist
@@ -210,13 +210,14 @@ runs the bridge in launch mode. Headed-in-container: `PANDAFORGE_HEADLESS=false 
 
 ## One-click deploys
 
-> Replace **`YOUR_USER`** in every link below with the GitHub account/org you push this repo to.
+> The repo is private (`kwizzlesurp10-ctrl/pandaforge`), so the Vercel button only works for accounts with access to it.
+> Replace **`YOUR_HF_USER`** with your Hugging Face username.
 
 ### Vercel (dashboard)
 
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2FYOUR_USER%2Fpandaforge&root-directory=dashboard&project-name=pandaforge-dashboard&env=PANDAFORGE_BRIDGE_URL,PANDAFORGE_TOKEN,DASHBOARD_ACCESS_KEY&envDescription=Bridge%20URL%2C%20bridge%20token%20and%20a%20dashboard%20access%20key%20(Supabase%20vars%20are%20optional%2C%20see%20README))
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fkwizzlesurp10-ctrl%2Fpandaforge&root-directory=dashboard&project-name=pandaforge-dashboard&env=PANDAFORGE_BRIDGE_URL,PANDAFORGE_TOKEN,DASHBOARD_ACCESS_KEY&envDescription=Bridge%20URL%2C%20bridge%20token%20and%20a%20dashboard%20access%20key%20(Supabase%20vars%20are%20optional%2C%20see%20README))
 
-- Root directory: `dashboard`. Env: `PANDAFORGE_BRIDGE_URL` (public HTTPS URL of your bridge), `PANDAFORGE_TOKEN`, and
+- Root directory: `dashboard` (its `vercel.json` installs from the repo root so npm workspaces resolve). Env: `PANDAFORGE_BRIDGE_URL` (public HTTPS URL of your bridge), `PANDAFORGE_TOKEN`, and
   `DASHBOARD_ACCESS_KEY` (required on Vercel unless Supabase Auth is configured; the UI asks for it).
 - Optional Supabase Auth: add the **Supabase integration** (Vercel → Integrations → Supabase → connect a project). It injects
   `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` (newer projects: `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`; both work).
@@ -271,12 +272,12 @@ Two options:
 1. **Lite Space** (`hf-space/`): Gradio + Playwright with snapshot/markdown/screenshot.
    ```bash
    huggingface-cli repo create pandaforge --type space --space_sdk docker
-   git clone https://huggingface.co/spaces/YOUR_USER/pandaforge hf && cp -r hf-space/* hf/ && cd hf
+   git clone https://huggingface.co/spaces/YOUR_HF_USER/pandaforge hf && cp -r hf-space/* hf/ && cd hf
    git add . && git commit -m "🐼 PandaForge space" && git push
    ```
 2. **Full bridge Space**: create a Docker Space from the repo root (its `Dockerfile`) with `PANDAFORGE_PORT=7860`
    and `PANDAFORGE_TOKEN` as a **secret**, plus `app_port: 7860` in the Space README front-matter. You get all 15 MCP tools at
-   `https://YOUR_USER-pandaforge.hf.space/mcp`.
+   `https://YOUR_HF_USER-pandaforge.hf.space/mcp`.
 
 ## Development
 
