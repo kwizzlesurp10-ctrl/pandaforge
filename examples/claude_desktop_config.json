@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "pandaforge": {
+      "command": "node",
+      "args": ["/ABSOLUTE/PATH/TO/pandaforge/bridge/dist/mcp-stdio.js"],
+      "env": {
+        "PANDAFORGE_MODE": "launch",
+        "PANDAFORGE_HEADLESS": "false",
+        "PANDAFORGE_PORT": "8787"
+      }
+    }
+  }
+}

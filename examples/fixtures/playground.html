@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>PandaForge Playground</title>
+<style>
+ body{font-family:system-ui;background:#0a0010;color:#eee;padding:20px}
+ .zone{width:160px;height:80px;border:2px dashed #ff2bd6;display:inline-grid;place-items:center;margin:8px}
+ #card{width:80px;height:40px;background:#00f0ff;color:#000;display:grid;place-items:center;cursor:grab}
+ .spacer{height:1500px}
+</style></head>
+<body>
+ <h1>Neon Playground</h1>
+ <nav><a href="#docs">Docs</a> · <a href="#pricing">Pricing</a></nav>
+ <form id="login" onsubmit="event.preventDefault();document.getElementById('out').textContent='hello '+this.user.value;console.log('submitted',this.user.value)">
+  <label for="user">Username</label> <input id="user" name="user" placeholder="panda">
+  <label><input type="checkbox" id="remember"> Remember me</label>
+  <button type="submit">Sign in</button>
+ </form>
+ <p id="out"></p>
+ <button id="rerender" onclick="const b=document.getElementById('magic');const n=b.cloneNode(true);n.removeAttribute('id');n.setAttribute('data-gen',Date.now());b.replaceWith(n);n.id='magic'">Re-render</button>
+ <button id="magic" onclick="this.textContent='Summoned!';fetch(location.protocol.startsWith('http')?'?from=fetch':'https://example.com/?from=fetch').catch(()=>{});const x=new XMLHttpRequest();x.open('GET',location.protocol.startsWith('http')?'?from=xhr':'https://example.com/?from=xhr');x.send();console.warn('magic clicked')">Summon</button>
+ <div class="zone" id="drop" ondragover="event.preventDefault()" ondrop="event.preventDefault();this.textContent='DROPPED'">drop here</div>
+ <div id="card" draggable="true" ondragstart="event.dataTransfer.setData('text/plain','card')">card</div>
+ <table><thead><tr><th>Mode</th><th>Transport</th></tr></thead><tbody><tr><td>launch</td><td>Playwright</td></tr><tr><td>extension</td><td>WebSocket</td></tr></tbody></table>
+ <pre><code class="language-js">console.log("stitched");</code></pre>
+ <div class="spacer"></div>
+ <h2 id="docs">Docs</h2><p>Bottom of the alley.</p>
+</body></html>

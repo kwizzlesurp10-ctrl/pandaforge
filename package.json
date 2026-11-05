@@ -1,0 +1,30 @@
+{
+  "name": "pandaforge",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Gore-neon panda necromancer for AI browser automation: MV3 extension + CDP/Playwright bridge + MCP server.",
+  "license": "MIT",
+  "workspaces": [
+    "packages/core",
+    "extension",
+    "bridge",
+    "dashboard"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "npm run build -w @pandaforge/core && npm run build -w extension && npm run build -w bridge",
+    "build:all": "npm run build && npm run build -w dashboard",
+    "typecheck": "npm run typecheck -w @pandaforge/core && npm run typecheck -w extension && npm run typecheck -w bridge",
+    "dev:bridge": "npm run dev -w bridge",
+    "dev:dashboard": "npm run dev -w dashboard",
+    "smoke": "npm run smoke -w bridge",
+    "e2e:extension": "node scripts/e2e-extension.mjs",
+    "preview:ui": "node scripts/ui-preview.mjs",
+    "icons": "npm run icons -w extension"
+  },
+  "devDependencies": {
+    "typescript": "~5.9.3"
+  }
+}

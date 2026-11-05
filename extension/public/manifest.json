@@ -1,0 +1,37 @@
+{
+  "manifest_version": 3,
+  "name": "PandaForge — Neon Necromancer Browser Agent",
+  "short_name": "PandaForge",
+  "version": "0.1.0",
+  "description": "Gore-neon panda necromancer for AI agents: DOM snapshots with self-healing refs, markdown, console/network/HAR, screenshots, recording, CDP + MCP bridge.",
+  "minimum_chrome_version": "116",
+  "icons": { "16": "icons/icon16.png", "32": "icons/icon32.png", "48": "icons/icon48.png", "128": "icons/icon128.png" },
+  "permissions": ["debugger", "tabs", "scripting", "sidePanel", "offscreen", "storage", "activeTab", "tabCapture", "alarms", "downloads"],
+  "host_permissions": ["<all_urls>"],
+  "background": { "service_worker": "background.js", "type": "module" },
+  "action": {
+    "default_title": "PandaForge",
+    "default_popup": "popup.html",
+    "default_icon": { "16": "icons/icon16.png", "32": "icons/icon32.png", "48": "icons/icon48.png" }
+  },
+  "side_panel": { "default_path": "sidepanel.html" },
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["pagehook.js"],
+      "run_at": "document_start",
+      "world": "MAIN",
+      "all_frames": false
+    },
+    {
+      "matches": ["<all_urls>"],
+      "js": ["content.js"],
+      "run_at": "document_start",
+      "all_frames": false
+    }
+  ],
+  "commands": {
+    "_execute_action": { "suggested_key": { "default": "Alt+Shift+P" } },
+    "toggle-record": { "suggested_key": { "default": "Alt+Shift+R" }, "description": "Start/stop tab recording" }
+  }
+}

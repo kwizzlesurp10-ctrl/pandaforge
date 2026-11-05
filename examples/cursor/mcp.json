@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "pandaforge": {
+      "command": "node",
+      "args": ["${workspaceFolder}/bridge/dist/mcp-stdio.js"],
+      "env": { "PANDAFORGE_MODE": "extension", "PANDAFORGE_PORT": "8787" }
+    },
+    "pandaforge-http": {
+      "url": "http://localhost:8787/mcp",
+      "headers": { "Authorization": "Bearer ${env:PANDAFORGE_TOKEN}" }
+    }
+  }
+}

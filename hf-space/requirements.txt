@@ -1,0 +1,5 @@
+gradio>=5.0
+playwright==1.64.0
+markdownify>=1.1
+readability-lxml>=0.8.1
+lxml_html_clean>=0.4

@@ -1,0 +1,34 @@
+# docker compose up --build   →  bridge :8787  ·  dashboard :3000
+services:
+  bridge:
+    build: .
+    image: pandaforge-bridge
+    ports: ["8787:8787"]
+    environment:
+      PANDAFORGE_MODE: ${PANDAFORGE_MODE:-launch}
+      PANDAFORGE_TOKEN: ${PANDAFORGE_TOKEN:?set PANDAFORGE_TOKEN in .env}
+      PANDAFORGE_HEADLESS: ${PANDAFORGE_HEADLESS:-true}
+      PANDAFORGE_XVFB: ${PANDAFORGE_XVFB:-0}
+      PANDAFORGE_START_URL: ${PANDAFORGE_START_URL:-https://example.com}
+      # attach mode from inside Docker → your host Chrome: http://host.docker.internal:9222
+      PANDAFORGE_CDP_URL: ${PANDAFORGE_CDP_URL:-http://host.docker.internal:9222}
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    volumes: ["pandaforge-data:/data"]
+    shm_size: "1gb"
+    restart: unless-stopped
+
+  dashboard:
+    build:
+      context: .
+      dockerfile: dashboard/Dockerfile
+    image: pandaforge-dashboard
+    ports: ["3000:3000"]
+    environment:
+      PANDAFORGE_BRIDGE_URL: http://bridge:8787
+      PANDAFORGE_TOKEN: ${PANDAFORGE_TOKEN}
+      DASHBOARD_ACCESS_KEY: ${DASHBOARD_ACCESS_KEY:?set DASHBOARD_ACCESS_KEY in .env}
+    depends_on: [bridge]
+    restart: unless-stopped
+
+volumes:
+  pandaforge-data:
