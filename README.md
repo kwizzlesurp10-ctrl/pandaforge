@@ -265,6 +265,18 @@ Row Level Security on all three: users read and write only rows where `owner_id 
 **Local stack** (needs Docker): `npm run supabase -- start` serves API `http://127.0.0.1:54321`, Studio `:54323`, and the Mailpit inbox for
 magic links at `:54324`, and applies the migrations. Use the printed anon/publishable and service-role/secret keys. Reset with `npm run supabase -- db reset`.
 
+### Render (bridge)
+
+`render.yaml` describes the bridge as a Docker web service (`pandaforge-bridge`, **Starter** plan, $7/mo, 512 MB). Create it from the
+Blueprint, or by hand: New → Web Service → this repo → Docker, health check path `/health`, and the env vars from `render.yaml`.
+The Render GitHub app needs access to the repo, since it's private.
+
+- The bridge binds `0.0.0.0:$PORT` automatically. `/health` is public but minimal; everything else needs `Authorization: Bearer $PANDAFORGE_TOKEN`
+  (or `?token=` for WebSocket clients). Put the same token and `PANDAFORGE_BRIDGE_URL=https://<service>.onrender.com` on the Vercel dashboard and redeploy.
+- MCP over HTTP: `https://<service>.onrender.com/mcp` with the bearer header. Agents' WebSocket: `wss://<service>.onrender.com/ws?token=…`.
+  The extension can dial `wss://<service>.onrender.com/ext?token=…`, but only a bridge in `extension` mode uses it, and this one runs `launch`.
+- 512 MB is tight for Chromium: keep few tabs open, and avoid long screencasts. Upgrade to Standard (2 GB) if Render reports OOM restarts.
+
 ### Hugging Face Spaces
 
 Two options:

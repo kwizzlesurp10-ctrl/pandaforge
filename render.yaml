@@ -1,0 +1,28 @@
+# Render Blueprint for the PandaForge bridge (launch mode, headless Chromium via Playwright).
+# Dashboard → Blueprints → New Blueprint Instance → this repo, or create the service by hand with the same settings.
+# The bridge listens on Render's $PORT (10000); every route except /health needs PANDAFORGE_TOKEN.
+services:
+  - type: web
+    name: pandaforge-bridge
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    plan: starter            # $7/mo, 512 MB / 0.5 CPU, always on. Free (512 MB, 0.1 CPU) spins down after 15 idle minutes and is too slow for Chromium.
+    region: oregon
+    branch: main
+    autoDeploy: true
+    healthCheckPath: /health
+    envVars:
+      - key: PANDAFORGE_MODE
+        value: launch
+      - key: PANDAFORGE_HEADLESS
+        value: "true"
+      # small-memory Chromium: no /dev/shm reliance, fewer renderer processes
+      - key: PANDAFORGE_CHROMIUM_ARGS
+        value: --disable-dev-shm-usage --disable-gpu --renderer-process-limit=2 --disable-extensions
+      - key: NODE_OPTIONS
+        value: --max-old-space-size=192
+      - key: PANDAFORGE_TOKEN
+        generateValue: true  # copy it from the Render dashboard into the Vercel project's PANDAFORGE_TOKEN
+      - key: PANDAFORGE_CORS_ORIGIN
+        sync: false          # e.g. https://pandaforge-dashboard.vercel.app (only needed for browser clients)

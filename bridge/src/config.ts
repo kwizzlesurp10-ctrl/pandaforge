@@ -34,7 +34,8 @@ export function loadConfig(env = process.env): Config {
   return {
     mode,
     host,
-    port: Number(env.PANDAFORGE_PORT ?? env.PORT ?? 8787),
+    // PANDAFORGE_PORT wins; otherwise the platform PORT (Render, HF, Fly, Railway…), then 8787
+    port: Number(env.PANDAFORGE_PORT || env.PORT || 8787),
     token,
     cdpUrl: env.PANDAFORGE_CDP_URL ?? "http://127.0.0.1:9222",
     headless: bool(env.PANDAFORGE_HEADLESS, true),

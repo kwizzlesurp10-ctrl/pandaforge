@@ -96,6 +96,10 @@ export function createBridge(cfg: Config, driver: Driver, opts: BridgeOptions = 
     const url = new URL(req.url ?? "/", "http://x");
     try {
       if (url.pathname === "/" || url.pathname === "/health") {
+        // public liveness probe; driver/session details (current URL, tabs) only with the token
+        if (cfg.token && !tokenOk(cfg, req)) {
+          return send(res, 200, { ok: true, name: "pandaforge-bridge", version: VERSION, protocol: PROTOCOL_VERSION, mode: driver.mode, auth: true });
+        }
         return send(res, 200, {
           ok: true,
           name: "pandaforge-bridge",

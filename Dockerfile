@@ -7,7 +7,6 @@ ENV PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 \
     NODE_ENV=production \
     PANDAFORGE_MODE=launch \
     PANDAFORGE_HOST=0.0.0.0 \
-    PANDAFORGE_PORT=8787 \
     PANDAFORGE_HEADLESS=true \
     PANDAFORGE_RECORD_DIR=/data/recordings \
     PANDAFORGE_XVFB=0
@@ -30,8 +29,9 @@ RUN npm run build -w @pandaforge/core && npm run build -w extension && cd bridge
 COPY docker/entrypoint.sh /usr/local/bin/pandaforge-entrypoint
 RUN chmod +x /usr/local/bin/pandaforge-entrypoint && mkdir -p /data/recordings && chown -R pwuser:pwuser /data /app
 USER pwuser
+# listens on $PANDAFORGE_PORT, else the platform's $PORT (Render: 10000), else 8787.
+# Mount a volume at /data if you want recordings to persist (docker-compose does).
 EXPOSE 8787
-VOLUME ["/data"]
-HEALTHCHECK --interval=30s --timeout=5s CMD node -e "fetch('http://127.0.0.1:'+(process.env.PANDAFORGE_PORT||8787)+'/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+HEALTHCHECK --interval=30s --timeout=5s CMD node -e "fetch('http://127.0.0.1:'+(process.env.PANDAFORGE_PORT||process.env.PORT||8787)+'/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
 ENTRYPOINT ["/usr/bin/tini", "--", "pandaforge-entrypoint"]
 CMD ["node", "bridge/dist/server.js"]
