@@ -7,9 +7,13 @@
   "functions": {
     "api/index.mjs": {
       "maxDuration": 300,
-      "memory": 3009,
       "includeFiles": "{node_modules/@sparticuz/chromium/bin/**,node_modules/ffmpeg-static/ffmpeg,lib/**}"
     }
   },
-  "rewrites": [{ "source": "/(.*)", "destination": "/api/index" }]
+  "rewrites": [
+    {
+      "source": "/(.*)",
+      "destination": "/api/index"
+    }
+  ]
 }
