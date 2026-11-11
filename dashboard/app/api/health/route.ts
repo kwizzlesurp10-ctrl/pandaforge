@@ -7,7 +7,7 @@ export async function GET(req: Request) {
   let bridge: unknown = null;
   let error: string | undefined;
   try {
-    const r = await bridgeFetch("/health", { signal: AbortSignal.timeout(4000) });
+    const r = await bridgeFetch("/health", { signal: AbortSignal.timeout(8000) });
     bridge = await r.json();
   } catch (e) {
     error = e instanceof Error ? e.message : String(e);
@@ -15,7 +15,7 @@ export async function GET(req: Request) {
   // public liveness only; the browsing state (current URL, tabs, clients) needs the same auth as the proxy
   if (bridge && typeof bridge === "object" && (await authorize(req))) {
     const b = bridge as Record<string, unknown>;
-    bridge = { ok: b.ok, name: b.name, version: b.version, protocol: b.protocol, mode: b.mode, uptimeSec: b.uptimeSec };
+    bridge = { ok: b.ok, name: b.name, version: b.version, protocol: b.protocol, mode: b.mode, uptimeSec: b.uptimeSec, runtime: b.runtime };
   }
   return Response.json({
     ok: true,

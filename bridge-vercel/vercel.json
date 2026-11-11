@@ -1,0 +1,15 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "installCommand": "cd .. && PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm ci -w @pandaforge/core --include-workspace-root --no-audit --no-fund && cd bridge-vercel && npm ci --no-audit --no-fund",
+  "buildCommand": "cd .. && npm run build -w @pandaforge/core && cd bridge-vercel && node build.mjs",
+  "outputDirectory": "public",
+  "functions": {
+    "api/index.mjs": {
+      "maxDuration": 300,
+      "memory": 3009,
+      "includeFiles": "{node_modules/@sparticuz/chromium/bin/**,node_modules/ffmpeg-static/ffmpeg,lib/**}"
+    }
+  },
+  "rewrites": [{ "source": "/(.*)", "destination": "/api/index" }]
+}

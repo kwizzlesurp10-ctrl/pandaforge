@@ -4,8 +4,9 @@ import { getVerifiedUser } from "./supabase/server";
 
 /**
  * Server-side helper for talking to the PandaForge bridge. The bridge token never reaches the browser.
- * Vercel functions can't hold the bridge's persistent WebSockets, so the bridge runs elsewhere
- * (Docker / Render / Fly / HF Space / your laptop via a tunnel) and this dashboard proxies to it.
+ * Works with both bridge flavours:
+ *  - serverless bridge on Vercel (bridge-vercel/): fresh browser per request, no WebSockets, `batch` for multi-step flows
+ *  - long-running bridge (Docker / Render / Fly / HF Space / your laptop): persistent browser + WS live feed
  */
 export const BRIDGE_URL = (process.env.PANDAFORGE_BRIDGE_URL ?? "http://localhost:8787").replace(/\/$/, "");
 

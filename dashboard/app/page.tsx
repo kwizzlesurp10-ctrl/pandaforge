@@ -21,6 +21,7 @@ const COMMANDS: Record<string, object> = {
   record_start: { mode: "screencast" },
   record_stop: {},
   tabs: { action: "list" },
+  batch: { steps: [{ cmd: "navigate", args: { url: "https://example.com" } }, { cmd: "snapshot", args: {} }, { cmd: "click", args: { text: "Learn more" } }, { cmd: "markdown", args: { mode: "page" } }] },
 };
 
 interface Ev { seq: number; ts: number; topic: string; data: any }
@@ -36,9 +37,13 @@ export default function Home() {
   const [events, setEvents] = useState<Ev[]>([]);
   const [feed, setFeed] = useState<"bridge" | "realtime">(supabaseEnabled ? "realtime" : "bridge");
   const since = useRef(0);
+  const localSeq = useRef(1e12);
+  // serverless bridge: each command gets a fresh browser, so remember the page and re-open it per command
+  const [pageUrl, setPageUrl] = useState("");
 
   useEffect(() => {
     setKey(localStorage.getItem("pf-dash-key") ?? "");
+    setPageUrl(localStorage.getItem("pf-page-url") ?? "");
     const t = setTimeout(() => setBooting(false), 1400);
     return () => clearTimeout(t);
   }, []);
@@ -51,7 +56,7 @@ export default function Home() {
         setHealth(await (await fetch("/api/health", { headers: headers() })).json());
         const r = await fetch(`/api/events?since=${since.current}`, { headers: headers() });
         const j = await r.json();
-        if (j.ok && j.events?.length) {
+        if (j.ok && !j.serverless && j.events?.length) {
           since.current = j.events[j.events.length - 1].seq;
           setEvents((e) => [...e, ...j.events].slice(-400));
         }
@@ -68,9 +73,20 @@ export default function Home() {
     setBusy(true);
     try {
       const parsed = args.trim() ? JSON.parse(args) : {};
-      const r = await fetch("/api/command", { method: "POST", headers: headers(), body: JSON.stringify({ cmd, args: parsed }) });
-      const j = await r.json();
+      const serverless = health?.bridge?.mode === "serverless";
+      const url = serverless && cmd !== "navigate" && cmd !== "batch" && pageUrl ? pageUrl : undefined;
+      const r = await fetch("/api/command", { method: "POST", headers: headers(), body: JSON.stringify({ cmd, args: parsed, url }) });
+      const j = await r.json().catch(() => ({ ok: false, error: `HTTP ${r.status} (bridge returned no JSON)` }));
       setResult({ cmd, ...j });
+      if (typeof j.pageUrl === "string" && j.pageUrl.startsWith("http")) {
+        setPageUrl(j.pageUrl);
+        localStorage.setItem("pf-page-url", j.pageUrl);
+      }
+      if (Array.isArray(j.events) && j.events.length) {
+        // serverless bridge returns the request's console/network/log events inline
+        const evs = j.events.map((e: Ev) => ({ ...e, seq: ++localSeq.current }));
+        setEvents((e) => [...e, ...evs].slice(-400));
+      }
       if (j.ok) playBoomBap();
     } catch (e) {
       setResult({ cmd, ok: false, error: e instanceof Error ? e.message : String(e) });
@@ -90,7 +106,8 @@ export default function Home() {
     );
 
   const bridge = health?.bridge;
-  const r = result?.result;
+  const serverless = bridge?.mode === "serverless";
+  const r = result?.cmd === "batch" ? [...(result?.result?.steps ?? [])].reverse().find((s: any) => s.ok && s.result?.base64)?.result ?? result?.result : result?.result;
   return (
     <main className="wrap">
       <Rain />
@@ -101,9 +118,16 @@ export default function Home() {
       <header>
         <h1 className="glitch" data-text="PANDAFORGE // CONTROL ROOM">PANDAFORGE // CONTROL ROOM</h1>
         <div className="pills">
-          <span className={`pill ${bridge?.ok ? "on" : "off"}`}>bridge: {bridge?.ok ? `${bridge.mode} · up ${bridge.uptimeSec}s` : health?.bridgeError ? "unreachable" : "…"}</span>
-          {bridge?.driver && <span className="pill">driver: {bridge.driver.connected ? "connected" : "waiting"}</span>}
-          {bridge && <span className="pill">ws clients: {bridge.clients} · mcp: {bridge.mcpSessions}</span>}
+          <span className={`pill ${bridge?.ok ? "on" : "off"}`}>bridge: {bridge?.ok ? (serverless ? "serverless · vercel" : `${bridge.mode} · up ${bridge.uptimeSec}s`) : health?.bridgeError ? "unreachable" : "…"}</span>
+          {bridge?.driver && !serverless && <span className="pill">driver: {bridge.driver.connected ? "connected" : "waiting"}</span>}
+          {bridge && !serverless && <span className="pill">ws clients: {bridge.clients} · mcp: {bridge.mcpSessions}</span>}
+          {serverless && <span className="pill dim" title="Each command launches a fresh browser. Use batch for multi-step flows.">per-request browser · no WS</span>}
+          {serverless && pageUrl && (
+            <span className="pill" title="Re-opened before each command (stateless bridge)">
+              page: {pageUrl.slice(0, 48)}{" "}
+              <button className="gbtn" data-text="x" onClick={() => { setPageUrl(""); localStorage.removeItem("pf-page-url"); }}>x</button>
+            </span>
+          )}
           <span className="pill dim">{health?.bridgeUrl}</span>
           {supabaseEnabled && <span className="pill on">supabase</span>}
         </div>
@@ -150,7 +174,7 @@ export default function Home() {
                 {e.topic === "network" ? `${e.data.status ?? "ERR"} ${e.data.method} ${e.data.url}` : e.topic === "console" ? `${e.data.level}: ${e.data.text}` : e.data?.msg ?? JSON.stringify(e.data).slice(0, 200)}
               </div>
             ))}
-            {!events.length && <em>no events yet. Run a command or connect an agent.</em>}
+            {!events.length && <em>{serverless ? "Serverless bridge: no live stream. Console, network and log events from each command show up here when it finishes." : "no events yet. Run a command or connect an agent."}</em>}
           </div>
           )}
         </div>
@@ -161,7 +185,7 @@ export default function Home() {
           <ArtifactsGallery />
         </section>
       )}
-      <footer>Vercel can&apos;t hold the bridge&apos;s WebSockets — this dashboard proxies to a bridge running in Docker / Render / Fly / HF Spaces.</footer>
+      <footer>{serverless ? "Serverless bridge on Vercel: a fresh Chromium per command (the last page is re-opened for you). Use batch for click → snapshot flows. Live WebSocket feeds need the Docker bridge." : "This dashboard proxies to a long-running bridge (Docker / Render / Fly / HF Spaces) with a live WebSocket feed."}</footer>
     </main>
   );
 }

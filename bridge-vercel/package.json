@@ -1,0 +1,26 @@
+{
+  "name": "pandaforge-bridge-vercel",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "description": "PandaForge serverless bridge for Vercel: per-request Chromium (@sparticuz/chromium + playwright-core), token-protected /api/command + stateless MCP /mcp.",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "build": "node build.mjs",
+    "typecheck": "tsc -p tsconfig.json",
+    "local": "node scripts/local.mjs"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "@sparticuz/chromium": "153.0.0",
+    "@vercel/functions": "^3.1.0",
+    "ffmpeg-static": "^5.2.0",
+    "playwright-core": "1.64.0",
+    "zod": "^4.1.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "esbuild": "^0.28.2",
+    "typescript": "~5.9.3"
+  }
+}
