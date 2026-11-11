@@ -203,7 +203,7 @@ async function runSteps(driver: RequestDriver, steps: Step[], stopOnError = true
 const stepSchema = z.object({ cmd: z.enum(COMMANDS as unknown as [string, ...string[]]), args: z.record(z.string(), z.any()).optional() });
 
 function mcpServer(driver: RequestDriver): McpServer {
-  const server = createMcpServer(driver);
+  const server = createMcpServer(driver, { stateless: true });
   server.registerTool(
     "batch",
     {

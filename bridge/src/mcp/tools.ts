@@ -17,18 +17,38 @@ type Content = { type: "text"; text: string } | { type: "image"; data: string; m
 const text = (t: string): Content => ({ type: "text", text: t });
 const json = (v: unknown) => text(JSON.stringify(v, null, 2));
 
-export function createMcpServer(driver: Driver): McpServer {
+export interface McpOptions {
+  /** Serverless bridge: every tool call gets a fresh browser, so page tools accept `url` (opened first) and `batch` exists. */
+  stateless?: boolean;
+}
+
+const STATELESS_HINT =
+  "This bridge is SERVERLESS: every tool call starts a fresh browser (no tabs, cookies or refs carry over between calls). Pass `url` to snapshot/markdown/screenshot/click/… to open the page first, or use the `batch` tool for multi-step flows (navigate → snapshot → click @eN → markdown) in one call.";
+
+export function createMcpServer(driver: Driver, opts: McpOptions = {}): McpServer {
   const server = new McpServer(
     { name: "pandaforge", version: "0.1.0" },
     {
       instructions:
-        "PandaForge drives a real Chrome. Typical loop: navigate → snapshot (get @e refs) → click/type by ref → snapshot again. Use markdown for reading content, screenshot(kind=annotated) to see refs visually.",
+        "PandaForge drives a real Chrome. Typical loop: navigate → snapshot (get @e refs) → click/type by ref → snapshot again. Use markdown for reading content, screenshot(kind=annotated) to see refs visually." +
+        (opts.stateless ? ` ${STATELESS_HINT}` : ""),
     },
   );
+  if (opts.stateless) {
+    const register = server.registerTool.bind(server) as (...a: any[]) => any;
+    (server as any).registerTool = (name: string, cfg: any, cb: any) =>
+      register(name, name === "navigate" || name === "tabs" || name === "batch" ? cfg : { ...cfg, inputSchema: { ...cfg.inputSchema, url: z.string().optional().describe("Serverless bridge: open this URL first (each call starts with a fresh browser)") } }, cb);
+  }
 
   const run = async (cmd: CommandName, args: any): Promise<{ content: Content[]; isError?: boolean }> => {
     try {
+      if (opts.stateless && args?.url && cmd !== "navigate") {
+        const { url, ...rest } = args;
+        await driver.exec("navigate", { url });
+        args = rest;
+      }
       const res: any = await driver.exec(cmd, args ?? {});
+      if (opts.stateless && cmd === "navigate") return { content: [json(res), text(STATELESS_HINT)] };
       if (cmd === "snapshot") return { content: [text(`# ${res.title}\n${res.url}\nrefs: ${res.refCount}${res.truncated ? " (truncated)" : ""}\n\n${res.text}`)] };
       if (cmd === "markdown") {
         const chunks = (res.chunks ?? []).map((c: any) => `${c.id}: ${c.path.join(" › ") || "(intro)"} [${c.chars} chars]`).join("\n");

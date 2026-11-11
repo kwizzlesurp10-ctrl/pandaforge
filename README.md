@@ -103,6 +103,7 @@ pandaforge/
 ├── packages/core/        # shared DOM brain + wire protocol + HAR builder (TS)
 ├── extension/            # MV3 extension (esbuild): background SW, content, page hook, offscreen, React UI
 ├── bridge/               # Node bridge: drivers (launch/attach/extension/remote), WS, HTTP, MCP, recorder
+├── bridge-vercel/        # serverless bridge for Vercel: per-request Chromium, /api/command + batch, stateless MCP
 ├── dashboard/            # Next.js App Router control room (Vercel / Docker), optional Supabase Auth
 ├── hf-space/             # Gradio + Playwright Hugging Face Space (sdk: docker)
 ├── examples/             # Claude Desktop + Cursor MCP configs, Node WS, Python, Anthropic examples
@@ -223,9 +224,48 @@ runs the bridge in launch mode. Headed-in-container: `PANDAFORGE_HEADLESS=false 
   `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` (newer projects: `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`; both work).
   Then add `DASHBOARD_ALLOWED_EMAILS` (and/or `PANDAFORGE_SUPABASE_OWNER_ID`) yourself and **redeploy**, because public vars are inlined at build time.
   The integration also adds `SUPABASE_SERVICE_ROLE_KEY` as a server-only var. The dashboard never reads it; you can delete it from the Vercel project.
-- ⚠ **Vercel Functions can't host the bridge.** The bridge needs long-lived WebSockets (extension + agents) and a real browser,
-  so run it in Docker (Render, Fly.io, Railway, a VPS, a Hugging Face Docker Space, or your laptop behind a tunnel like
-  `cloudflared tunnel --url http://localhost:8787`). The dashboard only proxies short HTTP calls to it.
+- The dashboard works with either bridge flavour. Against the **serverless bridge** it re-opens your last page before each
+  command, shows each command's console/network/log events in the feed when it finishes, and offers a `batch` command.
+
+### Vercel (bridge, serverless) — live at `https://pandaforge-bridge.vercel.app`
+
+`bridge-vercel/` is a second Vercel project (root directory `bridge-vercel`, Fluid compute, Node 22) that runs the **same**
+`PlaywrightDriver` and MCP tool definitions as the Docker bridge, but launches a fresh headless Chromium
+([`@sparticuz/chromium`](https://github.com/Sparticuz/chromium) + `playwright-core`) for every request and closes it afterwards.
+
+| endpoint | auth | notes |
+| --- | --- | --- |
+| `GET /health` | public (details with token) | `mode: "serverless"`; never launches a browser |
+| `POST /api/command` | `Authorization: Bearer $PANDAFORGE_TOKEN` | `{ cmd, args, url? }`. `url` opens a page first. `cmd: "batch"` runs `args.steps: [{cmd,args}…]` (max 50) in one browser |
+| `POST /mcp` | bearer (or `?token=`) | MCP streamable HTTP, **stateless** (no sessions, no SSE `GET`). 16 tools: the 15 below + `batch`. Page tools take an optional `url` |
+| `/ws`, `/ext` | — | `426`: no WebSockets on Vercel |
+
+```bash
+curl -s https://pandaforge-bridge.vercel.app/api/command -H "authorization: Bearer $PANDAFORGE_TOKEN" -H 'content-type: application/json' \
+  -d '{"cmd":"batch","args":{"steps":[{"cmd":"navigate","args":{"url":"https://example.com"}},{"cmd":"snapshot"},{"cmd":"click","args":{"ref":"@e1"}},{"cmd":"markdown"}]}}'
+```
+
+Deploy your own: Vercel → New Project → this repo → Root Directory `bridge-vercel` (its `vercel.json` sets install/build, the
+300 s `maxDuration` and the rewrites) → env `PANDAFORGE_TOKEN` → Deploy. Then set the dashboard's `PANDAFORGE_BRIDGE_URL` to it and redeploy.
+Local run: `npm run build -w @pandaforge/core && cd bridge-vercel && npm ci && node build.mjs && PANDAFORGE_TOKEN=dev node scripts/local.mjs` (port 8788).
+
+**What changes vs. the long-running (Docker / Render) bridge**
+
+- **No persistent browser.** Tabs, cookies, logins and `@eN` refs live for one request. Use `batch` (or `url`) for multi-step flows.
+- **No WebSockets**: no `/ws` agent socket, no live event/frame stream, no `/ext` extension mode, and the Android companion app
+  (WebSocket-only today) can't connect. The dashboard feed shows each request's events after it finishes.
+- **MCP is stateless**: every `tools/call` is independent; `GET /mcp` (server-sent events) returns 405.
+- **Recording** works only inside one `batch` (`record_start` … `record_stop`); the MP4 (ffmpeg-static) comes back base64 in the
+  response if it's under ~3 MB. Playwright `video` mode isn't available. Nothing is kept on disk.
+- **Console / network / HAR** only cover what happened during that request.
+- **Limits**: 300 s per request (Pro allows up to 800 s: raise `maxDuration` in `bridge-vercel/vercel.json`), 4.5 MB response cap
+  (use `format: "jpeg"` for big full-page shots), ~1–3 s cold start per request for Chromium.
+- **Cost**: Fluid compute Active CPU + provisioned memory per request, billed against the Pro plan's included usage. Idle costs nothing.
+- Attach mode (your logged-in Chrome) and extension mode still need the Docker bridge on your machine.
+
+**Why not Vercel Sandbox?** Sandbox could run the full Docker bridge (WS included), but a session is capped (45 min Hobby / 24 h Pro),
+each sandbox gets a new URL, and an always-on 2 vCPU / 4 GB sandbox is roughly $60+/month in provisioned memory alone. The
+serverless bridge keeps a stable URL and costs nothing at idle.
 
 ### Supabase (optional persistence + auth)
 
@@ -265,7 +305,9 @@ Row Level Security on all three: users read and write only rows where `owner_id 
 **Local stack** (needs Docker): `npm run supabase -- start` serves API `http://127.0.0.1:54321`, Studio `:54323`, and the Mailpit inbox for
 magic links at `:54324`, and applies the migrations. Use the printed anon/publishable and service-role/secret keys. Reset with `npm run supabase -- db reset`.
 
-### Render (bridge)
+### Render (bridge, long-running)
+
+> The hosted Render service is no longer running; the live bridge is the Vercel one above. `render.yaml` still works if you want a persistent bridge with WebSockets.
 
 `render.yaml` describes the bridge as a Docker web service (`pandaforge-bridge`, **Starter** plan, $7/mo, 512 MB). Create it from the
 Blueprint, or by hand: New → Web Service → this repo → Docker, health check path `/health`, and the env vars from `render.yaml`.
