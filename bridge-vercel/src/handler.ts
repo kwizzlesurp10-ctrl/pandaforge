@@ -137,6 +137,13 @@ class RequestDriver implements Driver {
   pageUrl() {
     return this.inner?.page?.url();
   }
+  /** After a click / submit, give a triggered navigation a moment to land before the next batch step. */
+  async settle(ms = 400) {
+    const page = this.inner?.page;
+    if (!page) return;
+    await page.waitForTimeout(ms);
+    await page.waitForLoadState("load", { timeout: 8000 }).catch(() => {});
+  }
   info() {
     return { ...(this.inner?.info() ?? { connected: false }), mode: "serverless" };
   }
@@ -188,9 +195,18 @@ async function runSteps(driver: RequestDriver, steps: Step[], stopOnError = true
   for (const s of steps) {
     const t0 = Date.now();
     try {
+      if (s?.cmd === "wait") {
+        // batch-only pseudo-step: { cmd: "wait", args: { ms?: number } } (max 30 s), then waits for the page to finish loading
+        const ms = Math.min(30_000, Math.max(0, Number((s.args as any)?.ms ?? 1000)));
+        await driver.settle(ms);
+        out.push({ cmd: "wait", ok: true, ms: Date.now() - t0, result: { waitedMs: ms, url: driver.pageUrl() } });
+        continue;
+      }
       if (!(COMMANDS as readonly string[]).includes(s?.cmd)) throw new Error(`unknown command "${s?.cmd}"`);
-      out.push({ cmd: s.cmd, ok: true, ms: Date.now() - t0, result: await driver.exec(s.cmd as CommandName, s.args ?? {}) });
-      out[out.length - 1].ms = Date.now() - t0;
+      const args: any = s.args ?? {};
+      const result = await driver.exec(s.cmd as CommandName, args);
+      if (s.cmd === "click" || (s.cmd === "type" && args.submit)) await driver.settle();
+      out.push({ cmd: s.cmd, ok: true, ms: Date.now() - t0, result });
     } catch (e: any) {
       out.push({ cmd: s?.cmd, ok: false, ms: Date.now() - t0, error: e?.message ?? String(e) });
       if (stopOnError) break;
@@ -200,7 +216,10 @@ async function runSteps(driver: RequestDriver, steps: Step[], stopOnError = true
 }
 
 // ---------------------------------------------------------------- MCP (stateless streamable HTTP)
-const stepSchema = z.object({ cmd: z.enum(COMMANDS as unknown as [string, ...string[]]), args: z.record(z.string(), z.any()).optional() });
+const stepSchema = z.object({
+  cmd: z.enum([...COMMANDS, "wait"] as unknown as [string, ...string[]]).describe('A PandaForge command, or "wait" ({ ms }) to pause for slow pages'),
+  args: z.record(z.string(), z.any()).optional(),
+});
 
 function mcpServer(driver: RequestDriver): McpServer {
   const server = createMcpServer(driver, { stateless: true });
@@ -288,6 +307,7 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
         // Stateless helper: `url` re-opens a page before the command, so snapshot/markdown/screenshot work on their own.
         if (body.url && cmd !== "navigate") await driver.exec("navigate", { url: String(body.url), waitUntil: body.waitUntil ?? "load" });
         const result = cmd === "batch" ? await runSteps(driver, body.args?.steps, body.args?.stopOnError ?? true) : await driver.exec(cmd, body.args ?? {});
+        if (cmd === "click" || (cmd === "type" && body.args?.submit)) await driver.settle(); // so pageUrl reflects where the click went
         const ok = cmd === "batch" ? (result as any).ok : true;
         return send(res, 200, { ok, result, pageUrl: driver.pageUrl(), events: driver.events, ...(ok ? {} : { error: "one or more batch steps failed" }) });
       } catch (e: any) {

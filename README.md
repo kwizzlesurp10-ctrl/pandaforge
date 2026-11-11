@@ -236,7 +236,7 @@ runs the bridge in launch mode. Headed-in-container: `PANDAFORGE_HEADLESS=false 
 | endpoint | auth | notes |
 | --- | --- | --- |
 | `GET /health` | public (details with token) | `mode: "serverless"`; never launches a browser |
-| `POST /api/command` | `Authorization: Bearer $PANDAFORGE_TOKEN` | `{ cmd, args, url? }`. `url` opens a page first. `cmd: "batch"` runs `args.steps: [{cmd,args}…]` (max 50) in one browser |
+| `POST /api/command` | `Authorization: Bearer $PANDAFORGE_TOKEN` | `{ cmd, args, url? }`. `url` opens a page first. `cmd: "batch"` runs `args.steps: [{cmd,args}…]` (max 50) in one browser; a `{"cmd":"wait","args":{"ms":1000}}` step pauses for slow pages, and clicks/submits auto-wait for the next page load |
 | `POST /mcp` | bearer (or `?token=`) | MCP streamable HTTP, **stateless** (no sessions, no SSE `GET`). 16 tools: the 15 below + `batch`. Page tools take an optional `url` |
 | `/ws`, `/ext` | — | `426`: no WebSockets on Vercel |
 
