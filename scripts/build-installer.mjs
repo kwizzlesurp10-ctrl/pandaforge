@@ -141,120 +141,11 @@ if (existsSync(join(ROOT, "dashboard", "public"))) {
   );
 }
 
-// 7. Create launcher script inside payload/bin/pandaforge-dashboard
+// 7. Copy launcher script directly from scripts/start-dashboard.sh to avoid drift
+console.log("🚀 Sourcing launcher script from scripts/start-dashboard.sh...");
 const binDir = join(PAYLOAD_DIR, "bin");
 mkdirSync(binDir, { recursive: true });
-
-const launcherScript = `#!/usr/bin/env bash
-set -euo pipefail
-
-SOURCE_PATH="\${BASH_SOURCE[0]}"
-while [ -h "\${SOURCE_PATH}" ]; do
-  DIR="$(cd -P "$(dirname "\${SOURCE_PATH}")" >/dev/null 2>&1 && pwd)"
-  SOURCE_PATH="$(readlink "\${SOURCE_PATH}")"
-  [[ "\${SOURCE_PATH}" != /* ]] && SOURCE_PATH="\${DIR}/\${SOURCE_PATH}"
-done
-SCRIPT_DIR="$(cd -P "$(dirname "\${SOURCE_PATH}")" >/dev/null 2>&1 && pwd)"
-INSTALL_DIR="$(cd "\${SCRIPT_DIR}/.." && pwd)"
-
-LOG_DIR="\${HOME}/.cache/pandaforge"
-BRIDGE_PORT="\${PANDAFORGE_PORT:-8787}"
-DASHBOARD_PORT="\${PORT:-3000}"
-BRIDGE_URL="http://127.0.0.1:\${BRIDGE_PORT}/health"
-DASHBOARD_URL="http://localhost:\${DASHBOARD_PORT}"
-ICON_PATH="\${INSTALL_DIR}/extension/dist/icons/icon128.png"
-
-mkdir -p "\${LOG_DIR}"
-
-ACTION="\${1:-start}"
-
-stop_services() {
-  pkill -f "bridge/dist/server.js" 2>/dev/null || true
-  pkill -f "dashboard/server.js" 2>/dev/null || true
-  fuser -k "\${BRIDGE_PORT}/tcp" >/dev/null 2>&1 || true
-  fuser -k "\${DASHBOARD_PORT}/tcp" >/dev/null 2>&1 || true
-}
-
-case "\${ACTION}" in
-  stop)
-    stop_services
-    if command -v notify-send >/dev/null 2>&1; then
-      notify-send -i "\${ICON_PATH}" "PandaForge" "Stopped local Bridge & Dashboard."
-    fi
-    echo "PandaForge Bridge and Dashboard stopped."
-    exit 0
-    ;;
-  status)
-    echo -n "Bridge (:\${BRIDGE_PORT}): "
-    if curl -sf "\${BRIDGE_URL}" >/dev/null 2>&1; then
-      echo "ONLINE"
-    else
-      echo "OFFLINE"
-    fi
-    echo -n "Dashboard (:\${DASHBOARD_PORT}): "
-    if curl -sf "http://127.0.0.1:\${DASHBOARD_PORT}" >/dev/null 2>&1; then
-      echo "ONLINE (\${DASHBOARD_URL})"
-    else
-      echo "OFFLINE"
-    fi
-    exit 0
-    ;;
-  restart)
-    stop_services
-    sleep 1
-    ;;
-esac
-
-# 1. Start Bridge daemon if not already listening on 127.0.0.1:8787
-if ! curl -sf "\${BRIDGE_URL}" >/dev/null 2>&1; then
-  setsid nohup env PANDAFORGE_MODE=extension PANDAFORGE_PORT="\${BRIDGE_PORT}" \\
-    /usr/bin/env node "\${INSTALL_DIR}/bridge/dist/server.js" \\
-    >"\${LOG_DIR}/bridge.log" 2>&1 </dev/null &
-
-  for _ in {1..20}; do
-    if curl -sf "\${BRIDGE_URL}" >/dev/null 2>&1; then
-      break
-    fi
-    sleep 0.25
-  done
-fi
-
-# 2. Start Local Dashboard on port 3000 if not already listening
-if ! curl -sf "http://127.0.0.1:\${DASHBOARD_PORT}" >/dev/null 2>&1; then
-  if command -v notify-send >/dev/null 2>&1; then
-    notify-send -i "\${ICON_PATH}" "PandaForge Dashboard" "Starting local Bridge (:\${BRIDGE_PORT}) and Dashboard (:\${DASHBOARD_PORT})..."
-  fi
-  if [[ -f "\${INSTALL_DIR}/dashboard/server.js" ]]; then
-    setsid nohup env NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT="\${DASHBOARD_PORT}" HOSTNAME=0.0.0.0 \\
-      /usr/bin/env node "\${INSTALL_DIR}/dashboard/server.js" \\
-      >"\${LOG_DIR}/dashboard.log" 2>&1 </dev/null &
-  elif [[ -f "\${INSTALL_DIR}/dashboard/.next/standalone/dashboard/server.js" ]]; then
-    setsid nohup env NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT="\${DASHBOARD_PORT}" HOSTNAME=0.0.0.0 \\
-      /usr/bin/env node "\${INSTALL_DIR}/dashboard/.next/standalone/dashboard/server.js" \\
-      >"\${LOG_DIR}/dashboard.log" 2>&1 </dev/null &
-  else
-    setsid nohup /usr/bin/env npm --prefix "\${INSTALL_DIR}" run dev:dashboard \\
-      >"\${LOG_DIR}/dashboard.log" 2>&1 </dev/null &
-  fi
-
-  for _ in {1..40}; do
-    if curl -sf "http://127.0.0.1:\${DASHBOARD_PORT}" >/dev/null 2>&1; then
-      break
-    fi
-    sleep 0.25
-  done
-fi
-
-# 3. Open the Dashboard in browser (unless --no-open is passed)
-if [[ "\${ACTION}" != "--no-open" && "\${2:-}" != "--no-open" ]]; then
-  if command -v xdg-open >/dev/null 2>&1; then
-    xdg-open "\${DASHBOARD_URL}" >/dev/null 2>&1 &
-  elif [[ -x /usr/bin/chromium ]]; then
-    /usr/bin/chromium "\${DASHBOARD_URL}" >/dev/null 2>&1 &
-  fi
-fi
-`;
-
+const launcherScript = readFileSync(join(ROOT, "scripts", "start-dashboard.sh"), "utf8");
 writeFileSync(join(binDir, "pandaforge-dashboard"), launcherScript, {
   mode: 0o755,
 });
@@ -350,6 +241,12 @@ if ! command -v node >/dev/null 2>&1; then
   exit 1
 fi
 
+NODE_MAJOR="$(node -v | sed 's/^v//' | cut -d. -f1)"
+if [[ "\${NODE_MAJOR}" -lt 20 ]]; then
+  echo "❌ Error: Node.js version >= 20 is required (found $(node -v))." >&2
+  exit 1
+fi
+
 echo "🐼 Installing PandaForge v\${VERSION}..."
 echo "   Target directory : \${INSTALL_DIR}"
 echo "   CLI bin directory: \${BIN_DIR}"
@@ -375,12 +272,6 @@ chmod +x "\${INSTALL_DIR}/bin/pandaforge-dashboard" \\
          "\${INSTALL_DIR}/bridge/dist/server.js" \\
          "\${INSTALL_DIR}/bridge/dist/mcp-stdio.js"
 
-# Also sync repo scripts/start-dashboard.sh if /home/keef/pandaforge exists so both paths stay identical
-if [[ -d "/home/keef/pandaforge/scripts" ]]; then
-  cp "\${INSTALL_DIR}/bin/pandaforge-dashboard" "/home/keef/pandaforge/scripts/start-dashboard.sh" 2>/dev/null || true
-  chmod +x "/home/keef/pandaforge/scripts/start-dashboard.sh" 2>/dev/null || true
-fi
-
 ln -sf "\${INSTALL_DIR}/bin/pandaforge-dashboard" "\${BIN_DIR}/pandaforge-dashboard"
 ln -sf "\${INSTALL_DIR}/bridge/dist/server.js" "\${BIN_DIR}/pandaforge-bridge"
 ln -sf "\${INSTALL_DIR}/bridge/dist/mcp-stdio.js" "\${BIN_DIR}/pandaforge-mcp"
@@ -394,6 +285,8 @@ Exec=\${INSTALL_DIR}/bin/pandaforge-dashboard
 Path=\${INSTALL_DIR}
 Icon=\${INSTALL_DIR}/extension/dist/icons/icon128.png
 Terminal=false
+StartupNotify=true
+StartupWMClass=PandaForge
 Categories=Development;WebDevelopment;
 Actions=Restart;Stop;
 
@@ -408,6 +301,10 @@ Exec=\${INSTALL_DIR}/bin/pandaforge-dashboard stop
 
 printf "%s" "\${DESKTOP_CONTENT}" > "\${APPS_DIR}/pandaforge-dashboard.desktop"
 chmod +x "\${APPS_DIR}/pandaforge-dashboard.desktop"
+
+if command -v update-desktop-database >/dev/null 2>&1; then
+  update-desktop-database "\${APPS_DIR}" 2>/dev/null || true
+fi
 
 if [[ "\${CREATE_DESKTOP}" -eq 1 ]]; then
   mkdir -p "\${DESKTOP_DIR}"

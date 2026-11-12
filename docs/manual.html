@@ -1,0 +1,1171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>PandaForge Official System Manual & Automation Guide</title>
+  <style>
+    @page {
+      size: A4;
+      margin: 24mm 15mm 24mm 15mm;
+      @bottom-right {
+        content: counter(page);
+      }
+    }
+
+    :root {
+      --bg: #09020f;
+      --card-bg: #140521;
+      --card-border: #310c4d;
+      --text: #e6dcfa;
+      --text-muted: #9f8bb8;
+      --pink: #ff2bd6;
+      --cyan: #00f0ff;
+      --purple: #b14bff;
+      --green: #39ff14;
+      --yellow: #ffd700;
+      --red: #ff3366;
+      --code-bg: #0d0118;
+      --code-border: #4a1575;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      font-size: 10.5pt;
+      line-height: 1.55;
+      text-rendering: optimizeLegibility;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Page Breaks & Structural Layout */
+    .page-break {
+      page-break-before: always;
+      break-before: page;
+    }
+
+    .avoid-break {
+      page-break-inside: avoid;
+      break-inside: avoid;
+    }
+
+    /* Cover Page Styling */
+    .cover {
+      min-height: 250mm;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 40mm 15mm 20mm 15mm;
+      background: radial-gradient(circle at 80% 20%, #34004e 0%, #09020f 70%);
+      border: 2px solid var(--purple);
+      box-shadow: 0 0 40px rgba(177, 75, 255, 0.2) inset;
+      position: relative;
+    }
+
+    .cover-badge {
+      display: inline-block;
+      padding: 6px 14px;
+      font-size: 11pt;
+      font-weight: 700;
+      letter-spacing: 2px;
+      color: var(--cyan);
+      background: rgba(0, 240, 255, 0.1);
+      border: 1px solid var(--cyan);
+      border-radius: 4px;
+      margin-bottom: 25px;
+      text-transform: uppercase;
+    }
+
+    .cover h1 {
+      font-size: 38pt;
+      line-height: 1.1;
+      font-weight: 900;
+      color: #ffffff;
+      text-transform: uppercase;
+      letter-spacing: -1px;
+      margin-bottom: 15px;
+      text-shadow: 0 0 20px rgba(255, 43, 214, 0.6);
+    }
+
+    .cover h1 span.pink { color: var(--pink); }
+    .cover h1 span.cyan { color: var(--cyan); }
+
+    .cover-subtitle {
+      font-size: 15pt;
+      font-weight: 400;
+      color: var(--text-muted);
+      line-height: 1.4;
+      margin-bottom: 40px;
+    }
+
+    .cover-meta {
+      border-top: 1px solid var(--card-border);
+      padding-top: 25px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 15px;
+      font-size: 9.5pt;
+      color: var(--text-muted);
+    }
+
+    .cover-meta strong {
+      color: #ffffff;
+      display: block;
+      margin-bottom: 3px;
+    }
+
+    /* Headings */
+    h1, h2, h3, h4 {
+      color: #ffffff;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+    }
+
+    h1.section-title {
+      font-size: 22pt;
+      color: var(--pink);
+      border-bottom: 2px solid var(--purple);
+      padding-bottom: 8px;
+      margin-top: 25px;
+      margin-bottom: 18px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    h2 {
+      font-size: 14pt;
+      color: var(--cyan);
+      margin-top: 22px;
+      margin-bottom: 10px;
+      border-left: 3px solid var(--cyan);
+      padding-left: 8px;
+    }
+
+    h3 {
+      font-size: 11.5pt;
+      color: #ffffff;
+      margin-top: 16px;
+      margin-bottom: 8px;
+    }
+
+    p {
+      margin-bottom: 12px;
+      color: var(--text);
+    }
+
+    ul, ol {
+      margin-left: 20px;
+      margin-bottom: 12px;
+    }
+
+    li {
+      margin-bottom: 6px;
+    }
+
+    /* Code & Syntax Styling */
+    pre {
+      background-color: var(--code-bg);
+      border: 1px solid var(--code-border);
+      border-radius: 6px;
+      padding: 12px 14px;
+      font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, Courier, monospace;
+      font-size: 8.5pt;
+      line-height: 1.45;
+      color: #39ff14;
+      overflow-x: auto;
+      margin-bottom: 14px;
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.4);
+    }
+
+    code {
+      font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, Courier, monospace;
+      font-size: 9pt;
+      background: rgba(177, 75, 255, 0.15);
+      border: 1px solid rgba(177, 75, 255, 0.3);
+      color: var(--cyan);
+      padding: 1px 4px;
+      border-radius: 3px;
+    }
+
+    pre code {
+      background: transparent;
+      border: none;
+      padding: 0;
+      color: inherit;
+    }
+
+    /* Tables */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 18px;
+      font-size: 9pt;
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 6px;
+      overflow: hidden;
+    }
+
+    th, td {
+      padding: 8px 10px;
+      text-align: left;
+      border-bottom: 1px solid var(--card-border);
+      vertical-align: top;
+    }
+
+    th {
+      background: #1f0733;
+      color: var(--cyan);
+      font-weight: 700;
+      text-transform: uppercase;
+      font-size: 8pt;
+      letter-spacing: 0.5px;
+    }
+
+    tr:nth-child(even) td {
+      background: rgba(255, 255, 255, 0.02);
+    }
+
+    /* Callouts & Cards */
+    .callout {
+      background: rgba(0, 240, 255, 0.05);
+      border-left: 4px solid var(--cyan);
+      border-radius: 0 6px 6px 0;
+      padding: 12px 16px;
+      margin-bottom: 16px;
+      font-size: 9.5pt;
+    }
+
+    .callout.warning {
+      background: rgba(255, 51, 102, 0.08);
+      border-left-color: var(--pink);
+    }
+
+    .callout.tip {
+      background: rgba(57, 255, 20, 0.05);
+      border-left-color: var(--green);
+    }
+
+    .callout strong {
+      color: #ffffff;
+    }
+
+    /* Badges */
+    .badge {
+      display: inline-block;
+      padding: 2px 6px;
+      font-size: 7.5pt;
+      font-weight: 700;
+      text-transform: uppercase;
+      border-radius: 3px;
+      letter-spacing: 0.5px;
+    }
+
+    .badge-pink { background: rgba(255, 43, 214, 0.2); color: var(--pink); border: 1px solid var(--pink); }
+    .badge-cyan { background: rgba(0, 240, 255, 0.2); color: var(--cyan); border: 1px solid var(--cyan); }
+    .badge-purple { background: rgba(177, 75, 255, 0.2); color: var(--purple); border: 1px solid var(--purple); }
+    .badge-green { background: rgba(57, 255, 20, 0.2); color: var(--green); border: 1px solid var(--green); }
+
+    /* SVG Diagrams */
+    .diagram-container {
+      background: #0f0217;
+      border: 1px solid var(--code-border);
+      border-radius: 8px;
+      padding: 16px;
+      margin-bottom: 18px;
+      text-align: center;
+    }
+
+    /* Table of Contents */
+    .toc-item {
+      display: flex;
+      justify-content: space-between;
+      padding: 6px 0;
+      border-bottom: 1px dashed var(--card-border);
+      font-size: 10pt;
+    }
+
+    .toc-title {
+      color: #ffffff;
+      font-weight: 600;
+    }
+
+    .toc-dots {
+      flex: 1;
+      margin: 0 8px;
+    }
+
+    .toc-page {
+      color: var(--cyan);
+      font-weight: 700;
+    }
+
+    .toc-subitem {
+      padding-left: 20px;
+      font-size: 9pt;
+      color: var(--text-muted);
+    }
+
+    .img-preview {
+      max-width: 100%;
+      height: auto;
+      border-radius: 6px;
+      border: 1px solid var(--card-border);
+      margin: 10px 0;
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.5);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ========================================================================= -->
+  <!-- FRONT COVER PAGE -->
+  <!-- ========================================================================= -->
+  <div class="cover">
+    <div>
+      <div class="cover-badge">⚡ OFFICIAL SYSTEM SPECIFICATION & REFERENCE</div>
+      <h1>PANDA<span class="pink">FORGE</span> // <span class="cyan">MANUAL</span></h1>
+      <div class="cover-subtitle">
+        Gore-Neon DOM Necromancy & Autonomous Browser Orchestration for AI Agents.<br>
+        Complete Architecture, Unified Bridge, Chrome MV3 Extension, MCP Tools & API Reference.
+      </div>
+    </div>
+
+    <!-- Cover Art / Diagram -->
+    <div style="text-align: center; margin: 30px 0;">
+      <svg width="480" height="200" viewBox="0 0 480 200" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <rect x="5" y="5" width="470" height="190" rx="8" fill="#130221" stroke="#ff2bd6" stroke-width="2"/>
+        <text x="240" y="40" fill="#00f0ff" font-family="sans-serif" font-weight="900" font-size="16" text-anchor="middle" letter-spacing="2">PANDAFORGE RUNTIME ARCHITECTURE</text>
+        <!-- Nodes -->
+        <rect x="25" y="70" width="105" height="45" rx="5" fill="#200538" stroke="#00f0ff" stroke-width="1.5"/>
+        <text x="77" y="93" fill="#ffffff" font-family="sans-serif" font-weight="700" font-size="11" text-anchor="middle">AI AGENTS</text>
+        <text x="77" y="106" fill="#00f0ff" font-family="sans-serif" font-size="8.5" text-anchor="middle">Claude / Cursor</text>
+
+        <rect x="175" y="70" width="130" height="45" rx="5" fill="#200538" stroke="#ff2bd6" stroke-width="1.5"/>
+        <text x="240" y="91" fill="#ffffff" font-family="sans-serif" font-weight="700" font-size="11" text-anchor="middle">BRIDGE :8787</text>
+        <text x="240" y="105" fill="#ff2bd6" font-family="sans-serif" font-size="8.5" text-anchor="middle">MCP · WS · HTTP · Events</text>
+
+        <rect x="350" y="55" width="105" height="35" rx="5" fill="#200538" stroke="#39ff14" stroke-width="1.5"/>
+        <text x="402" y="73" fill="#ffffff" font-family="sans-serif" font-weight="700" font-size="10" text-anchor="middle">PLAYWRIGHT</text>
+        <text x="402" y="84" fill="#39ff14" font-family="sans-serif" font-size="8" text-anchor="middle">Launch / Attach</text>
+
+        <rect x="350" y="100" width="105" height="35" rx="5" fill="#200538" stroke="#b14bff" stroke-width="1.5"/>
+        <text x="402" y="118" fill="#ffffff" font-family="sans-serif" font-weight="700" font-size="10" text-anchor="middle">MV3 EXTENSION</text>
+        <text x="402" y="129" fill="#b14bff" font-family="sans-serif" font-size="8" text-anchor="middle">Everyday Browser</text>
+
+        <rect x="175" y="145" width="130" height="35" rx="5" fill="#200538" stroke="#ffd700" stroke-width="1.5"/>
+        <text x="240" y="162" fill="#ffffff" font-family="sans-serif" font-weight="700" font-size="10" text-anchor="middle">CYBER DASHBOARD</text>
+        <text x="240" y="173" fill="#ffd700" font-family="sans-serif" font-size="8" text-anchor="middle">Next.js :3000 · Audio Telemetry</text>
+
+        <!-- Connectors -->
+        <path d="M 130 92 L 175 92" stroke="#00f0ff" stroke-width="2" marker-end="url(#arrow)"/>
+        <path d="M 305 85 L 350 72" stroke="#39ff14" stroke-width="2"/>
+        <path d="M 305 100 L 350 117" stroke="#b14bff" stroke-width="2"/>
+        <path d="M 240 115 L 240 145" stroke="#ffd700" stroke-width="2"/>
+      </svg>
+    </div>
+
+    <div class="cover-meta">
+      <div>
+        <strong>DOCUMENT IDENTIFIER</strong>
+        DOC-PF-MANUAL-2026-V1
+      </div>
+      <div>
+        <strong>TARGET RELEASE</strong>
+        PandaForge v0.1.0 (Production Core)
+      </div>
+      <div>
+        <strong>PROTOCOL SPECIFICATION</strong>
+        PandaForge Protocol v1.0 (JSON-RPC + SSE)
+      </div>
+      <div>
+        <strong>AUTHORING TEAM</strong>
+        PandaForge Systems & Autonomous Automation Group
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- TABLE OF CONTENTS -->
+  <!-- ========================================================================= -->
+  <div class="page-break"></div>
+  <h1 class="section-title">Table of Contents</h1>
+
+  <div style="margin-top: 25px;">
+    <div class="toc-item">
+      <span class="toc-title">Section 1: Executive Overview & System Architecture</span>
+      <span class="toc-page">Page 3</span>
+    </div>
+    <div class="toc-subitem">1.1 Core Concept: DOM Necromancy & Boom-Bap Automation</div>
+    <div class="toc-subitem">1.2 Multi-Tier Architecture & SVG Data Flow</div>
+    <div class="toc-subitem">1.3 Monorepo Layout & Package Responsibilities</div>
+    <div class="toc-subitem">1.4 Dual Input Paradigm: Synthetic vs. Trusted CDP Input</div>
+
+    <div class="toc-item" style="margin-top: 10px;">
+      <span class="toc-title">Section 2: Installation & Desktop Setup</span>
+      <span class="toc-page">Page 6</span>
+    </div>
+    <div class="toc-subitem">2.1 Standalone Self-Extracting Installer (.run)</div>
+    <div class="toc-subitem">2.2 FreeDesktop Integration & Desktop Shortcut Architecture</div>
+    <div class="toc-subitem">2.3 Process Detachment, Daemon Setsid & PID File Tracking</div>
+    <div class="toc-subitem">2.4 Source Compilation & Developer Workflow</div>
+
+    <div class="toc-item" style="margin-top: 10px;">
+      <span class="toc-title">Section 3: PandaForge Local Bridge Server</span>
+      <span class="toc-page">Page 10</span>
+    </div>
+    <div class="toc-subitem">3.1 Bridge Architecture & Unified Driver Abstraction</div>
+    <div class="toc-subitem">3.2 The Three Operational Driver Modes: Launch, Attach, Extension</div>
+    <div class="toc-subitem">3.3 Serverless Bridge & Ephemeral Execution</div>
+    <div class="toc-subitem">3.4 Event Ring Buffer & Real-Time Telemetry Bus</div>
+    <div class="toc-subitem">3.5 Frame Recording Subsystem & ffmpeg MP4 Muxing</div>
+    <div class="toc-subitem">3.6 Exhaustive Environment Variable Configuration Matrix</div>
+
+    <div class="toc-item" style="margin-top: 10px;">
+      <span class="toc-title">Section 4: MCP Protocol & Tool Integration</span>
+      <span class="toc-page">Page 15</span>
+    </div>
+    <div class="toc-subitem">4.1 Model Context Protocol Architecture (Stdio & HTTP)</div>
+    <div class="toc-subitem">4.2 Port Conflict Resilience & Transparent Proxy Handover</div>
+    <div class="toc-subitem">4.3 Complete 15 Core Tools Reference & Zod Schemas</div>
+    <div class="toc-subitem">4.4 Agent Configuration Guides: Claude Desktop, Cursor, Claude Code</div>
+
+    <div class="toc-item" style="margin-top: 10px;">
+      <span class="toc-title">Section 5: Chrome MV3 Extension</span>
+      <span class="toc-page">Page 21</span>
+    </div>
+    <div class="toc-subitem">5.1 Extension Architecture: Background Worker, Content, Page Hook</div>
+    <div class="toc-subitem">5.2 Setup Guide: Dedicated unpacked directory (files/extension/)</div>
+    <div class="toc-subitem">5.3 Soul Tags (@eN) & The Self-Healing Algorithm</div>
+    <div class="toc-subitem">5.4 Accessibility Snapshot Outline Engine</div>
+    <div class="toc-subitem">5.5 Markdown Distillation & Heading Semantic Chunker</div>
+
+    <div class="toc-item" style="margin-top: 10px;">
+      <span class="toc-title">Section 6: Web Dashboard Interface</span>
+      <span class="toc-page">Page 26</span>
+    </div>
+    <div class="toc-subitem">6.1 Next.js 16 App Router Architecture</div>
+    <div class="toc-subitem">6.2 Cyberpunk Tokyo Aesthetic: Rain Canvas & WebAudio Synthesizer</div>
+    <div class="toc-subitem">6.3 Real-Time Telemetry Viewer & Interactive Action Runner</div>
+    <div class="toc-subitem">6.4 Optional Supabase Persistence Sink & Storage Buckets</div>
+
+    <div class="toc-item" style="margin-top: 10px;">
+      <span class="toc-title">Section 7: Complete HTTP & WebSocket API Endpoint Reference</span>
+      <span class="toc-page">Page 29</span>
+    </div>
+    <div class="toc-subitem">7.1 HTTP REST Endpoints: /health, /api/command, /api/events, /api/sessions</div>
+    <div class="toc-subitem">7.2 WebSocket Protocol: /ws (Agents) and /ext (Extension)</div>
+    <div class="toc-subitem">7.3 Wire Protocol Envelopes & Error Handling</div>
+
+    <div class="toc-item" style="margin-top: 10px;">
+      <span class="toc-title">Section 8: CLI Commands & Scripting Reference</span>
+      <span class="toc-page">Page 33</span>
+    </div>
+    <div class="toc-subitem">8.1 Monorepo NPM Scripts & Build Targets</div>
+    <div class="toc-subitem">8.2 Zero-Dependency Python Client (python_agent.py)</div>
+    <div class="toc-subitem">8.3 Node.js WebSocket Automation Client (node-ws-agent.mjs)</div>
+
+    <div class="toc-item" style="margin-top: 10px;">
+      <span class="toc-title">Section 9: Troubleshooting, Common Pitfalls & FAQ</span>
+      <span class="toc-page">Page 36</span>
+    </div>
+    <div class="toc-subitem">9.1 Chrome Debugger Warning Banner & CDP Detach Handling</div>
+    <div class="toc-subitem">9.2 MV3 Service Worker Inactivity & WebSocket Keepalive</div>
+    <div class="toc-subitem">9.3 Tab Video Capture & User Gesture Constraints</div>
+    <div class="toc-subitem">9.4 Loopback Security & Ephemeral Bearer Tokens</div>
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- SECTION 1: EXECUTIVE OVERVIEW & SYSTEM ARCHITECTURE -->
+  <!-- ========================================================================= -->
+  <div class="page-break"></div>
+  <h1 class="section-title">Section 1: Executive Overview & System Architecture</h1>
+
+  <h2>1.1 Concept & Philosophy: DOM Necromancy</h2>
+  <p>
+    Traditional browser automation platforms (Selenium, classic Puppeteer, Playwright scripts) were engineered for deterministic end-to-end testing, where test engineers hand-craft rigid CSS or XPath selectors. When large language model (LLM) agents attempt to browse the web using these classical paradigms, they face catastrophic failure modes:
+  </p>
+  <ul>
+    <li><strong>Raw HTML bloat</strong>: Complex single-page applications (SPAs) frequently generate 500KB to 2MB of dense, unparsed HTML DOM trees, instantly exhausting context windows and diluting model attention.</li>
+    <li><strong>Fragile selectors</strong>: Obfuscated CSS module hashes (e.g. <code>class="css-1dbjc4n r-1awozwy"</code>) or dynamic React/Vue identifiers change across builds and re-renders, causing automation scripts to break constantly.</li>
+    <li><strong>Silent detached elements</strong>: When an SPA re-renders a button or container in its virtual DOM, existing references held by the agent become stale, throwing unhandled <code>Node is detached from document</code> exceptions.</li>
+  </ul>
+  <p>
+    <strong>PandaForge</strong> approaches browser control from the philosophy of <em>DOM Necromancy</em>: resurrecting dead or dynamic DOMs into clean, resilient, accessible structures. Every interactive element is tagged with a durable <strong>soul-tag</strong> (<code>@e1</code>, <code>@e2</code>, ...). If an element is re-rendered or destroyed in an SPA update, PandaForge's multi-attribute self-healing engine re-binds the tag on the fly using fuzzy attribute scoring. Every operation emits real-time telemetry, and successful tool dispatches trigger an algorithmic WebAudio 808 boom-bap rhythm.
+  </p>
+
+  <h2>1.2 Multi-Tier System Architecture</h2>
+  <p>
+    PandaForge is architected into four decoupled, interoperable tiers:
+  </p>
+
+  <div class="diagram-container avoid-break">
+    <svg width="680" height="260" viewBox="0 0 680 260" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <!-- Background box -->
+      <rect x="5" y="5" width="670" height="250" rx="8" fill="#10031c" stroke="#310c4d" stroke-width="1.5"/>
+
+      <!-- Tiers -->
+      <!-- Tier 1: Agents -->
+      <rect x="20" y="20" width="140" height="220" rx="6" fill="#1b062e" stroke="#ff2bd6" stroke-width="1.5"/>
+      <text x="90" y="45" fill="#ff2bd6" font-weight="700" font-size="11" text-anchor="middle">TIER 1: AGENTS</text>
+      <rect x="30" y="60" width="120" height="32" rx="4" fill="#0d0118" stroke="#ff2bd6" stroke-width="1"/>
+      <text x="90" y="80" fill="#ffffff" font-size="9" text-anchor="middle">Claude Desktop</text>
+      <rect x="30" y="100" width="120" height="32" rx="4" fill="#0d0118" stroke="#ff2bd6" stroke-width="1"/>
+      <text x="90" y="120" fill="#ffffff" font-size="9" text-anchor="middle">Cursor IDE / Code</text>
+      <rect x="30" y="140" width="120" height="32" rx="4" fill="#0d0118" stroke="#ff2bd6" stroke-width="1"/>
+      <text x="90" y="160" fill="#ffffff" font-size="9" text-anchor="middle">Python / Node SDK</text>
+      <rect x="30" y="180" width="120" height="32" rx="4" fill="#0d0118" stroke="#ff2bd6" stroke-width="1"/>
+      <text x="90" y="200" fill="#ffffff" font-size="9" text-anchor="middle">Anthropic Tool Loop</text>
+
+      <!-- Tier 2: Bridge -->
+      <rect x="180" y="20" width="160" height="220" rx="6" fill="#1b062e" stroke="#00f0ff" stroke-width="1.5"/>
+      <text x="260" y="45" fill="#00f0ff" font-weight="700" font-size="11" text-anchor="middle">TIER 2: BRIDGE (:8787)</text>
+      <rect x="190" y="60" width="140" height="28" rx="4" fill="#0d0118" stroke="#00f0ff" stroke-width="1"/>
+      <text x="260" y="78" fill="#ffffff" font-size="8.5" text-anchor="middle">MCP Server (stdio / HTTP)</text>
+      <rect x="190" y="95" width="140" height="28" rx="4" fill="#0d0118" stroke="#00f0ff" stroke-width="1"/>
+      <text x="260" y="113" fill="#ffffff" font-size="8.5" text-anchor="middle">REST API (/api/command)</text>
+      <rect x="190" y="130" width="140" height="28" rx="4" fill="#0d0118" stroke="#00f0ff" stroke-width="1"/>
+      <text x="260" y="148" fill="#ffffff" font-size="8.5" text-anchor="middle">Unified Driver Multiplexer</text>
+      <rect x="190" y="165" width="140" height="28" rx="4" fill="#0d0118" stroke="#00f0ff" stroke-width="1"/>
+      <text x="260" y="183" fill="#ffffff" font-size="8.5" text-anchor="middle">Event Bus & Ring Buffer</text>
+      <rect x="190" y="200" width="140" height="28" rx="4" fill="#0d0118" stroke="#00f0ff" stroke-width="1"/>
+      <text x="260" y="218" fill="#ffffff" font-size="8.5" text-anchor="middle">Frame Recorder (ffmpeg)</text>
+
+      <!-- Tier 3: Runtimes -->
+      <rect x="360" y="20" width="150" height="220" rx="6" fill="#1b062e" stroke="#39ff14" stroke-width="1.5"/>
+      <text x="435" y="45" fill="#39ff14" font-weight="700" font-size="11" text-anchor="middle">TIER 3: BROWSERS</text>
+      <rect x="370" y="60" width="130" height="45" rx="4" fill="#0d0118" stroke="#39ff14" stroke-width="1"/>
+      <text x="435" y="80" fill="#ffffff" font-size="8.5" text-anchor="middle">Playwright Chromium</text>
+      <text x="435" y="94" fill="#39ff14" font-size="7.5" text-anchor="middle">Mode: launch (clean CI)</text>
+      <rect x="370" y="115" width="130" height="45" rx="4" fill="#0d0118" stroke="#39ff14" stroke-width="1"/>
+      <text x="435" y="135" fill="#ffffff" font-size="8.5" text-anchor="middle">Existing Chrome Profile</text>
+      <text x="435" y="149" fill="#39ff14" font-size="7.5" text-anchor="middle">Mode: attach (:9222)</text>
+      <rect x="370" y="170" width="130" height="55" rx="4" fill="#0d0118" stroke="#39ff14" stroke-width="1"/>
+      <text x="435" y="188" fill="#ffffff" font-size="8.5" text-anchor="middle">MV3 Chrome Extension</text>
+      <text x="435" y="202" fill="#39ff14" font-size="7.5" text-anchor="middle">Mode: extension (/ext)</text>
+      <text x="435" y="215" fill="#9f8bb8" font-size="7.5" text-anchor="middle">Everyday user profile</text>
+
+      <!-- Tier 4: UI & Sink -->
+      <rect x="530" y="20" width="130" height="220" rx="6" fill="#1b062e" stroke="#ffd700" stroke-width="1.5"/>
+      <text x="595" y="45" fill="#ffd700" font-weight="700" font-size="11" text-anchor="middle">TIER 4: OBSERVABILITY</text>
+      <rect x="540" y="60" width="110" height="75" rx="4" fill="#0d0118" stroke="#ffd700" stroke-width="1"/>
+      <text x="595" y="85" fill="#ffffff" font-size="8.5" text-anchor="middle">Cyber Dashboard</text>
+      <text x="595" y="99" fill="#ffd700" font-size="7.5" text-anchor="middle">Next.js App Router</text>
+      <text x="595" y="113" fill="#ffd700" font-size="7.5" text-anchor="middle">Port 3000</text>
+      <text x="595" y="127" fill="#9f8bb8" font-size="7.5" text-anchor="middle">Boom-Bap Audio Engine</text>
+
+      <rect x="540" y="150" width="110" height="75" rx="4" fill="#0d0118" stroke="#ffd700" stroke-width="1"/>
+      <text x="595" y="175" fill="#ffffff" font-size="8.5" text-anchor="middle">Supabase Sink</text>
+      <text x="595" y="189" fill="#ffd700" font-size="7.5" text-anchor="middle">Postgres (RLS)</text>
+      <text x="595" y="203" fill="#ffd700" font-size="7.5" text-anchor="middle">Storage & Realtime</text>
+      <text x="595" y="217" fill="#9f8bb8" font-size="7.5" text-anchor="middle">Async non-blocking</text>
+
+      <!-- Connecting arrows -->
+      <path d="M 160 130 L 180 130" stroke="#ff2bd6" stroke-width="2"/>
+      <path d="M 340 130 L 360 130" stroke="#00f0ff" stroke-width="2"/>
+      <path d="M 340 95 L 530 95" stroke="#ffd700" stroke-width="1.5" stroke-dasharray="4"/>
+    </svg>
+  </div>
+
+  <h2>1.3 Monorepo Layout & Package Inventory</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>Directory</th>
+        <th>Package Name</th>
+        <th>Tech Stack</th>
+        <th>Core Responsibility</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>packages/core/</code></td>
+        <td><code>@pandaforge/core</code></td>
+        <td>TypeScript</td>
+        <td>Shared DOM engine: snapshot tree generation, self-healing element registry, Turndown GFM markdown extractor, synthetic actions, and HAR 1.2 builder.</td>
+      </tr>
+      <tr>
+        <td><code>bridge/</code></td>
+        <td><code>pandaforge-bridge</code></td>
+        <td>Node.js, ws, Zod, esbuild</td>
+        <td>Local bridge daemon: exposes MCP stdio/HTTP, REST endpoints, WebSocket multiplexer, and unified driver abstraction (launch, attach, extension).</td>
+      </tr>
+      <tr>
+        <td><code>extension/</code></td>
+        <td><code>pandaforge-extension</code></td>
+        <td>Chrome MV3, React 19, TS</td>
+        <td>Manifest V3 extension: service worker, isolated content script, main-world telemetry hook, offscreen tab recorder, cyber side panel, and popup.</td>
+      </tr>
+      <tr>
+        <td><code>dashboard/</code></td>
+        <td><code>pandaforge-dashboard</code></td>
+        <td>Next.js 16 (App Router), Tailwind</td>
+        <td>Cyber-neon control room: real-time telemetry streaming, interactive command executor, rain visual canvas, and WebAudio synthesizer.</td>
+      </tr>
+      <tr>
+        <td><code>bridge-vercel/</code></td>
+        <td><code>bridge-vercel</code></td>
+        <td>Vercel Fluid Compute, @sparticuz</td>
+        <td>Serverless bridge deploying ephemeral Chromium instances per request, stateless MCP, and multi-step batch execution.</td>
+      </tr>
+      <tr>
+        <td><code>files/extension/</code></td>
+        <td>—</td>
+        <td>Pure MV3 Runtime</td>
+        <td>Dedicated clean distribution directory containing strictly the 15 production runtime extension files for unpacked loading.</td>
+      </tr>
+      <tr>
+        <td><code>scripts/</code></td>
+        <td>—</td>
+        <td>Node.js & Bash</td>
+        <td>Automated packaging, self-extracting installer builder (build-installer.mjs), PDF documentation generator, and extension E2E runner.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2>1.4 Dual Input Paradigm: Synthetic vs. Trusted CDP Input</h2>
+  <p>
+    A critical architectural innovation in PandaForge is its dual-layer input mechanism:
+  </p>
+  <ul>
+    <li>
+      <strong>Synthetic DOM Events</strong> (<code>trusted: false</code>): Dispatches native JavaScript events (<code>MouseEvent</code>, <code>KeyboardEvent</code>, <code>focus</code>, <code>input</code>) inside the webpage context. This mode requires <em>zero permissions</em>, causes <em>zero Chrome debug banners</em>, and operates flawlessly in extension mode without attaching Chrome DevTools.
+    </li>
+    <li>
+      <strong>Trusted CDP Input</strong> (<code>trusted: true</code>): Attaches <code>chrome.debugger</code> and dispatches hardware-level events via <code>Input.dispatchMouseEvent</code> and <code>Input.dispatchKeyEvent</code>. This bypasses event synthesizers, triggers trusted security checks (e.g., Google login forms, banking portals), and accurately updates element cursor state.
+    </li>
+  </ul>
+
+  <!-- ========================================================================= -->
+  <!-- SECTION 2: INSTALLATION & DESKTOP SETUP -->
+  <!-- ========================================================================= -->
+  <div class="page-break"></div>
+  <h1 class="section-title">Section 2: Installation & Desktop Setup</h1>
+
+  <h2>2.1 Standalone Self-Extracting Installer (.run)</h2>
+  <p>
+    PandaForge provides a self-contained executable installer for Linux desktop environments: <code>pandaforge-installer.run</code>. The package concatenates a POSIX-compliant Bash shell header with a compressed binary tarball payload (<code>tar.gz</code>) verified via SHA-256 integrity hashing before extraction.
+  </p>
+
+  <div class="callout tip">
+    <strong>Zero Makeself Dependency</strong>: The installer is compiled purely with native Node.js crypto and Linux utilities (<code>awk</code>, <code>tar</code>, <code>sha256sum</code>), ensuring zero external packaging tool dependencies.
+  </div>
+
+  <h3>Installer Command-Line Interface</h3>
+  <pre><code># Basic installation with default prefix (~/.local/opt/PandaForge)
+./dist/pandaforge-installer.run
+
+# View available installation options
+./dist/pandaforge-installer.run --help
+
+# Install and immediately launch the Bridge and Dashboard
+./dist/pandaforge-installer.run --start
+
+# Custom installation paths for multi-user or system deployments
+./dist/pandaforge-installer.run --prefix /opt/pandaforge --bin-dir /usr/local/bin
+
+# Complete uninstallation (stops services and removes shortcuts)
+./dist/pandaforge-installer.run --uninstall</code></pre>
+
+  <h3>Installer Execution Flags Matrix</h3>
+  <table>
+    <thead>
+      <tr>
+        <th>Flag</th>
+        <th>Argument</th>
+        <th>Default</th>
+        <th>Operational Description</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>--prefix</code></td>
+        <td><code>&lt;path&gt;</code></td>
+        <td><code>~/.local/opt/PandaForge</code></td>
+        <td>Target directory where bridge, dashboard, extension, and node runtimes are unpacked.</td>
+      </tr>
+      <tr>
+        <td><code>--bin-dir</code></td>
+        <td><code>&lt;path&gt;</code></td>
+        <td><code>~/.local/bin</code></td>
+        <td>Directory where executable symlinks (<code>pandaforge-dashboard</code>, <code>pandaforge-bridge</code>, <code>pandaforge-mcp</code>) are placed.</td>
+      </tr>
+      <tr>
+        <td><code>--no-desktop</code></td>
+        <td>none</td>
+        <td>false</td>
+        <td>Skips creation of the Desktop launcher shortcut on <code>~/Desktop</code>.</td>
+      </tr>
+      <tr>
+        <td><code>--start</code></td>
+        <td>none</td>
+        <td>false</td>
+        <td>Automatically invokes the launcher script in background mode immediately upon extraction.</td>
+      </tr>
+      <tr>
+        <td><code>--uninstall</code></td>
+        <td>none</td>
+        <td>false</td>
+        <td>Gracefully terminates running bridge and dashboard daemons, deletes installed binaries, and removes desktop entries.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2>2.2 FreeDesktop Integration & Desktop Shortcut Architecture</h2>
+  <p>
+    The installer generates fully compliant FreeDesktop <code>.desktop</code> entry files deployed to two key locations:
+  </p>
+  <ul>
+    <li><strong>Application Menu</strong>: <code>~/.local/share/applications/pandaforge-dashboard.desktop</code> (for GNOME Shell, KDE Plasma, XFCE, and rofi/dmenu app launchers).</li>
+    <li><strong>User Desktop</strong>: <code>~/Desktop/pandaforge-dashboard.desktop</code> (for desktop icon click-to-launch).</li>
+  </ul>
+
+  <h3>Standard FreeDesktop Specification</h3>
+  <pre><code>[Desktop Entry]
+Version=1.0
+Type=Application
+Name=PandaForge Dashboard
+Comment=Start PandaForge local Bridge (:8787) and Dashboard (:3000)
+Exec=/home/keef/.local/opt/PandaForge/bin/pandaforge-dashboard
+Path=/home/keef/.local/opt/PandaForge
+Icon=/home/keef/.local/opt/PandaForge/extension/dist/icons/icon128.png
+Terminal=false
+StartupNotify=true
+StartupWMClass=PandaForge
+Categories=Development;WebDevelopment;
+Actions=Restart;Stop;
+
+[Desktop Action Restart]
+Name=Restart Bridge & Dashboard
+Exec=/home/keef/.local/opt/PandaForge/bin/pandaforge-dashboard restart
+
+[Desktop Action Stop]
+Name=Stop Bridge & Dashboard
+Exec=/home/keef/.local/opt/PandaForge/bin/pandaforge-dashboard stop</code></pre>
+
+  <div class="callout">
+    <strong>Desktop Environment Security</strong>: On modern GNOME environments utilizing Desktop Icons NG (DING), untrusted desktop shortcuts cannot be executed directly. The PandaForge installer automatically executes <code>gio set "$DESKTOP_DIR/pandaforge-dashboard.desktop" metadata::trusted true</code> and runs <code>update-desktop-database</code> to ensure immediate execution authorization without security warning prompts.
+  </div>
+
+  <h2>2.3 Process Detachment, Daemon Setsid & PID Tracking</h2>
+  <p>
+    When a launcher script is invoked from a desktop environment GUI, the desktop manager spawns an ephemeral child cgroup. If child daemons are launched via standard background jobs (<code>nohup ... &</code>), they remain attached to the launcher session's process group. When the launcher completes and terminates, the parent cgroup delivers <code>SIGHUP</code> or <code>SIGTERM</code>, terminating the server processes.
+  </p>
+  <p>
+    PandaForge's hardened launcher (<code>scripts/start-dashboard.sh</code>) isolates processes completely:
+  </p>
+  <ol>
+    <li>
+      <strong>Session Detachment via <code>setsid</code></strong>: Spawns the bridge and Next.js processes in a completely detached session, causing them to be immediately adopted by <code>systemd --user</code> (PID 873) or <code>init</code>.
+    </li>
+    <li>
+      <strong>PID Tracking</strong>: Records running process identifiers to <code>~/.cache/pandaforge/bridge.pid</code> and <code>~/.cache/pandaforge/dashboard.pid</code>, enabling deterministic health queries and clean shutdowns.
+    </li>
+    <li>
+      <strong>Public API Authorization Flag</strong>: Injects <code>PANDAFORGE_DASHBOARD_PUBLIC=1</code> into the Next.js production environment, preventing 403 Forbidden errors on local dashboard API actions.
+    </li>
+  </ol>
+
+  <!-- ========================================================================= -->
+  <!-- SECTION 3: PANDAFORGE LOCAL BRIDGE SERVER -->
+  <!-- ========================================================================= -->
+  <div class="page-break"></div>
+  <h1 class="section-title">Section 3: PandaForge Local Bridge Server</h1>
+
+  <h2>3.1 Bridge Core Architecture</h2>
+  <p>
+    The local bridge (<code>bridge/src/server.ts</code>) is the central orchestration hub. Built on high-performance Node.js HTTP and WebSocket servers, it translates agent requests from multiple protocols (MCP, WebSocket, HTTP) into browser automation primitives executed through a unified <code>Driver</code> interface.
+  </p>
+
+  <h2>3.2 The Three Operational Driver Modes</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>Mode</th>
+        <th>Target Environment</th>
+        <th>Transport</th>
+        <th>Best Used For</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>launch</code></td>
+        <td>Playwright-managed Chromium</td>
+        <td>CDP / Playwright API</td>
+        <td>Headless CI/CD, Docker containers, clean disposable sessions, full-length session video recording.</td>
+      </tr>
+      <tr>
+        <td><code>attach</code></td>
+        <td>User Chrome with <code>--remote-debugging-port</code></td>
+        <td><code>connectOverCDP</code></td>
+        <td>Automating an existing dedicated browser profile with persistent cookies, active sessions, and enterprise SSO logins.</td>
+      </tr>
+      <tr>
+        <td><code>extension</code></td>
+        <td>Everyday User Chrome/Brave/Edge</td>
+        <td>Bidirectional WS (<code>/ext</code>)</td>
+        <td>Zero-flag automation on the user's primary daily profile. In-page DOM engine runs without CDP banner; CDP attached on demand.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2>3.3 Exhaustive Bridge Configuration Matrix</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>Environment Variable</th>
+        <th>Default</th>
+        <th>Allowed Values</th>
+        <th>Description</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>PANDAFORGE_MODE</code></td>
+        <td><code>launch</code></td>
+        <td><code>launch</code> | <code>attach</code> | <code>extension</code></td>
+        <td>Specifies which browser driver backend to initialize.</td>
+      </tr>
+      <tr>
+        <td><code>PANDAFORGE_PORT</code></td>
+        <td><code>8787</code></td>
+        <td>1 - 65535</td>
+        <td>HTTP and WebSocket listen port for the local bridge server.</td>
+      </tr>
+      <tr>
+        <td><code>PANDAFORGE_HOST</code></td>
+        <td><code>127.0.0.1</code></td>
+        <td>IP Address / Hostname</td>
+        <td>Binding interface. If set to non-loopback (e.g. <code>0.0.0.0</code>) and no token is supplied, a secure bearer token is auto-generated.</td>
+      </tr>
+      <tr>
+        <td><code>PANDAFORGE_TOKEN</code></td>
+        <td><em>empty</em></td>
+        <td>String</td>
+        <td>Bearer authentication token required for HTTP endpoints, WS connections, and MCP sessions.</td>
+      </tr>
+      <tr>
+        <td><code>PANDAFORGE_HEADLESS</code></td>
+        <td><code>true</code></td>
+        <td><code>true</code> | <code>false</code></td>
+        <td>Controls Chromium headless mode when running in <code>launch</code> driver mode.</td>
+      </tr>
+      <tr>
+        <td><code>PANDAFORGE_CDP_URL</code></td>
+        <td><code>http://127.0.0.1:9222</code></td>
+        <td>Valid HTTP/WS URL</td>
+        <td>CDP endpoint to connect to when running in <code>attach</code> driver mode.</td>
+      </tr>
+      <tr>
+        <td><code>PANDAFORGE_RECORD_DIR</code></td>
+        <td><code>./recordings</code></td>
+        <td>Filesystem Path</td>
+        <td>Output directory where captured screencast MP4 files and WebM recordings are written.</td>
+      </tr>
+      <tr>
+        <td><code>SUPABASE_URL</code></td>
+        <td><em>empty</em></td>
+        <td>HTTPS URL</td>
+        <td>Supabase project URL enabling the persistent cloud telemetry and artifact sink.</td>
+      </tr>
+      <tr>
+        <td><code>SUPABASE_SERVICE_ROLE_KEY</code></td>
+        <td><em>empty</em></td>
+        <td>JWT Secret</td>
+        <td>Service role key for asynchronous database persistence (bypassing RLS on server).</td>
+      </tr>
+      <tr>
+        <td><code>PANDAFORGE_SUPABASE_OWNER_ID</code></td>
+        <td><em>empty</em></td>
+        <td>UUID</td>
+        <td>Supabase Auth user ID to which all written sessions, events, and artifacts are scoped.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <!-- ========================================================================= -->
+  <!-- SECTION 4: MCP PROTOCOL & TOOL INTEGRATION -->
+  <!-- ========================================================================= -->
+  <div class="page-break"></div>
+  <h1 class="section-title">Section 4: MCP Protocol & Tool Integration</h1>
+
+  <h2>4.1 Model Context Protocol Architecture</h2>
+  <p>
+    PandaForge provides full compliance with Anthropic's <strong>Model Context Protocol (MCP)</strong>. AI agents (such as Claude Desktop, Cursor, and Claude Code) can invoke all browser automation features through standardized JSON-RPC schemas over two distinct transports:
+  </p>
+  <ul>
+    <li><strong>Stdio Transport</strong> (<code>bridge/dist/mcp-stdio.js</code>): Communicates via standard input/output streams. Ideal for direct local configuration in Claude Desktop and Cursor.</li>
+    <li><strong>Streamable HTTP Transport</strong> (<code>POST /mcp</code>): Communicates over HTTP with session IDs, enabling serverless and remote agent loops.</li>
+  </ul>
+
+  <h2>4.2 Port Conflict Resilience & Transparent Proxy Handover</h2>
+  <p>
+    When an agent spawns an MCP stdio server instance while a PandaForge bridge daemon is already running on port 8787, standard systems crash with <code>EADDRINUSE</code>.
+  </p>
+  <div class="callout tip">
+    <strong>Automatic Proxy Handover</strong>: PandaForge catches the <code>EADDRINUSE</code> error during socket binding and automatically converts the stdio process into a <code>RemoteDriver</code> client, transparently piping MCP tool calls into the existing bridge over HTTP/WS. Multiple agents can connect simultaneously without port conflicts.
+  </div>
+
+  <h2>4.3 Complete 15 Core Tools Reference</h2>
+
+  <h3>1. <code>snapshot</code></h3>
+  <p>Captures an accessibility outline of the active page, assigning self-healing <code>@eN</code> soul-tags to all interactive and semantic elements.</p>
+  <pre><code>// Arguments Schema
+{
+  "interactiveOnly": { "type": "boolean", "default": true, "description": "Filter outline to focusable/interactive nodes only" },
+  "maxNodes": { "type": "integer", "default": 2000, "description": "Maximum AST nodes to traverse" },
+  "includeHidden": { "type": "boolean", "default": false, "description": "Include hidden/aria-hidden elements" },
+  "root": { "type": "string", "description": "Optional CSS selector root to scope snapshot" }
+}</code></pre>
+
+  <h3>2. <code>markdown</code></h3>
+  <p>Distills page content into clean, token-efficient Markdown using Mozilla Readability, Turndown, and GFM plugins.</p>
+  <pre><code>// Arguments Schema
+{
+  "mode": { "type": "string", "enum": ["article", "page"], "default": "article" },
+  "selector": { "type": "string", "description": "Optional CSS selector to distill" },
+  "chunkSize": { "type": "integer", "default": 3000, "description": "Max character length per semantic chunk" }
+}</code></pre>
+
+  <h3>3. <code>screenshot</code></h3>
+  <p>Captures visual screenshots in various formats, including annotated overlays showing soul-tag bounding boxes.</p>
+  <pre><code>// Arguments Schema
+{
+  "kind": { "type": "string", "enum": ["viewport", "fullPage", "element", "annotated"], "default": "viewport" },
+  "target": { "type": "object", "description": "Target element when kind is 'element'" },
+  "format": { "type": "string", "enum": ["png", "jpeg"], "default": "png" },
+  "quality": { "type": "integer", "default": 80, "description": "Compression quality for JPEG" }
+}</code></pre>
+
+  <h3>4. <code>click</code></h3>
+  <p>Clicks an element identified by soul-tag (<code>@eN</code>), CSS selector, ARIA role + name, or inner text.</p>
+  <pre><code>// Arguments Schema
+{
+  "ref": "@e12",                 // Soul-tag reference
+  "selector": "#submit-btn",     // Alternative CSS selector
+  "role": "button",              // ARIA role
+  "name": "Confirm Order",       // Accessible name
+  "clickCount": 1,               // 1 for single, 2 for double
+  "trusted": true                // Use CDP hardware input
+}</code></pre>
+
+  <h3>5. <code>type</code></h3>
+  <p>Focuses a field, clears existing contents if requested, types text with per-key delays, and optionally submits.</p>
+  <pre><code>// Arguments Schema
+{
+  "ref": "@e5",
+  "text": "admin@pandaforge.ai",
+  "delayMs": 15,
+  "clear": true,
+  "submit": false,
+  "trusted": true
+}</code></pre>
+
+  <h3>6. <code>scroll</code></h3>
+  <p>Scrolls the active window or target container by pixels, direction, or target element into view.</p>
+  <pre><code>// Arguments Schema
+{
+  "direction": "down",           // "up" | "down" | "left" | "right" | "top" | "bottom"
+  "amount": 500,                 // Pixel delta
+  "behavior": "smooth"           // "smooth" | "instant"
+}</code></pre>
+
+  <h3>7–15: Diagnostic & Session Management Tools</h3>
+  <ul>
+    <li><code>hover</code>: Moves cursor over target element to trigger tooltips or CSS hover menus.</li>
+    <li><code>drag</code>: Performs drag-and-drop between a source target and destination target.</li>
+    <li><code>navigate</code>: Navigates active tab to a URL with configurable <code>waitUntil</code> conditions (<code>load</code>, <code>domcontentloaded</code>, <code>networkidle</code>).</li>
+    <li><code>tabs</code>: Manages browser tabs (actions: <code>list</code>, <code>new</code>, <code>switch</code>, <code>close</code>).</li>
+    <li><code>console_logs</code>: Retrieves accumulated browser console messages, errors, and unhandled promise rejections.</li>
+    <li><code>network_log</code>: Inspects captured HTTP requests and responses with status codes, headers, and timings.</li>
+    <li><code>har_export</code>: Exports captured HTTP network activity as an RFC-compliant HTTP Archive (HAR 1.2) JSON structure.</li>
+    <li><code>record_start</code>: Begins video capture (modes: <code>screencast</code> via CDP frames, or <code>video</code> via Playwright/tabCapture).</li>
+    <li><code>record_stop</code>: Concludes recording and compiles MP4/WebM video file with metadata.</li>
+  </ul>
+
+  <!-- ========================================================================= -->
+  <!-- SECTION 5: CHROME MV3 EXTENSION -->
+  <!-- ========================================================================= -->
+  <div class="page-break"></div>
+  <h1 class="section-title">Section 5: Chrome MV3 Extension</h1>
+
+  <h2>5.1 Extension Architecture & Components</h2>
+  <p>
+    The PandaForge Chrome Extension is built strictly on the modern <strong>Manifest V3 (MV3)</strong> standard, compiling dual ESM and IIFE bundles via <code>esbuild</code>. It consists of five synchronized runtime components:
+  </p>
+  <ul>
+    <li><strong>Background Service Worker (<code>background.js</code>)</strong>: Central orchestrator. Manages WebSocket link to the local bridge (<code>ws://localhost:8787/ext</code>), keeps the connection alive via 20s pings, attaches <code>chrome.debugger</code> on demand, and listens for command dispatches.</li>
+    <li><strong>Isolated Content Script (<code>content.js</code>)</strong>: Injected into every frame. Bundles <code>@pandaforge/core</code> to compute DOM accessibility outlines, evaluate soul-tags, draw visual annotations, and execute synthetic clicks/typing.</li>
+    <li><strong>Main-World Page Hook (<code>pagehook.js</code>)</strong>: Runs in the page's execution context at <code>document_start</code>. Monkey-patches <code>window.console</code> and <code>window.fetch</code> / <code>XMLHttpRequest</code> to capture telemetry even when CDP is detached.</li>
+    <li><strong>Offscreen Media Document (<code>offscreen.js</code>)</strong>: Hosts a headless <code>MediaRecorder</code> worker capable of capturing tab video via <code>chrome.tabCapture</code> and streaming WebM chunks to disk.</li>
+    <li><strong>Cyber-Neon UI (<code>sidepanel.js</code> & <code>popup.js</code>)</strong>: High-density React 19 interface with Tokyo rain canvas, audio feedback, settings editor, and live action runner.</li>
+  </ul>
+
+  <h2>5.2 Soul Tags (@eN) & The Self-Healing Algorithm</h2>
+  <p>
+    When an agent requests a DOM snapshot, PandaForge walks the DOM tree and assigns an immutable reference identifier (e.g. <code>@e14</code>) mapped in an in-memory <code>RefRegistry</code>.
+  </p>
+
+  <h3>Candidate Scoring Equation</h3>
+  <p>
+    If an element is detached and re-rendered during an SPA lifecycle, PandaForge executes its multi-attribute fuzzy similarity algorithm to locate the matching candidate:
+  </p>
+  <pre><code>Score = (ID_Match * 5.0) +
+        (TestID_Match * 5.0) +
+        (Role_Match * 1.5) +
+        (TokenJaccard(Name, CandidateName) * 3.0) +
+        (TextSimilarity(Text, CandidateText) * 1.5) +
+        (CssPathSimilarity * 2.0) +
+        (AttributeOverlap * 1.0)</code></pre>
+
+  <p>
+    If a candidate element achieves a cumulative score <code>&ge; 3.0</code>, the registry re-binds the soul-tag to the new DOM node automatically. The agent's next action succeeds without throwing detached DOM errors.
+  </p>
+
+  <!-- ========================================================================= -->
+  <!-- SECTION 6: WEB DASHBOARD INTERFACE -->
+  <!-- ========================================================================= -->
+  <div class="page-break"></div>
+  <h1 class="section-title">Section 6: Web Dashboard Interface</h1>
+
+  <h2>6.1 Dashboard Architecture</h2>
+  <p>
+    The PandaForge Dashboard is a Next.js 16 App Router application running on <code>http://localhost:3000</code>. It serves as an interactive command center, providing visual inspection of running browser tabs, live telemetry feeds, and interactive manual tool execution.
+  </p>
+
+  <h2>6.2 Audio-Visual Cyberpunk Aesthetics</h2>
+  <ul>
+    <li><strong>Tokyo Rain Matrix Canvas</strong>: Holographic bamboo rain animation rendered on an HTML5 canvas background.</li>
+    <li><strong>WebAudio Boom-Bap Synthesizer</strong>: Algorithmic 808 kick, crisp snare, and hi-hat synthesizer that triggers rhythmic audio confirmations upon successful agent command execution.</li>
+    <li><strong>Annotated Viewport Inspection</strong>: Interactive viewport rendering that overlays glowing neon bounding boxes and soul-tag markers over screenshots.</li>
+  </ul>
+
+  <!-- ========================================================================= -->
+  <!-- SECTION 7: API ENDPOINT REFERENCE -->
+  <!-- ========================================================================= -->
+  <div class="page-break"></div>
+  <h1 class="section-title">Section 7: Complete HTTP & WebSocket API Endpoint Reference</h1>
+
+  <h2>7.1 REST HTTP Endpoints</h2>
+
+  <h3><code>GET /health</code></h3>
+  <p>Returns service status, active driver mode, and connection counts.</p>
+  <pre><code>// Response HTTP 200 OK
+{
+  "ok": true,
+  "service": "pandaforge-bridge",
+  "version": "0.1.0",
+  "mode": "extension",
+  "driver": {
+    "mode": "extension",
+    "connected": true,
+    "activeTabs": 2
+  }
+}</code></pre>
+
+  <h3><code>POST /api/command</code></h3>
+  <p>Executes a browser automation command synchronously.</p>
+  <pre><code>// Request Payload
+{
+  "cmd": "navigate",
+  "args": {
+    "url": "https://example.com"
+  }
+}
+
+// Response HTTP 200 OK
+{
+  "ok": true,
+  "result": {
+    "url": "https://example.com/",
+    "title": "Example Domain",
+    "status": 200
+  }
+}</code></pre>
+
+  <h2>7.2 WebSocket Protocol (<code>/ws</code> & <code>/ext</code>)</h2>
+  <p>
+    WebSocket messages follow a strict JSON envelope structure:
+  </p>
+  <pre><code>// Client Command Request
+{
+  "kind": "request",
+  "id": "req-98214",
+  "cmd": "snapshot",
+  "args": { "interactiveOnly": true }
+}
+
+// Server Response
+{
+  "kind": "response",
+  "id": "req-98214",
+  "ok": true,
+  "result": {
+    "refCount": 18,
+    "text": "- heading \"Example Domain\" [ref=@e1]\n- link \"More information...\" [ref=@e2]"
+  }
+}</code></pre>
+
+  <!-- ========================================================================= -->
+  <!-- SECTION 8: CLI COMMANDS & SCRIPTING REFERENCE -->
+  <!-- ========================================================================= -->
+  <div class="page-break"></div>
+  <h1 class="section-title">Section 8: CLI Commands & Scripting Reference</h1>
+
+  <h2>8.1 Zero-Dependency Python Automation Client</h2>
+  <p>
+    PandaForge provides a zero-dependency Python client script utilizing only Python's standard library (<code>urllib.request</code> and <code>json</code>):
+  </p>
+  <pre><code>#!/usr/bin/env python3
+import json
+import urllib.request
+import sys
+
+BRIDGE_URL = "http://127.0.0.1:8787/api/command"
+
+def send_command(cmd, args=None):
+    payload = json.dumps({"cmd": cmd, "args": args or {}}).encode("utf-8")
+    req = urllib.request.Request(BRIDGE_URL, data=payload, headers={"Content-Type": "application/json"})
+    with urllib.request.urlopen(req) as resp:
+        return json.loads(resp.read().decode("utf-8"))
+
+target_url = sys.argv[1] if len(sys.argv) > 1 else "https://news.ycombinator.com"
+print(f"Navigating to {target_url}...")
+send_command("navigate", {"url": target_url})
+
+snap = send_command("snapshot", {"interactiveOnly": True})
+print(f"Discovered {snap['result']['refCount']} interactive elements!")
+print(snap['result']['text'])</code></pre>
+
+  <!-- ========================================================================= -->
+  <!-- SECTION 9: TROUBLESHOOTING & FAQ -->
+  <!-- ========================================================================= -->
+  <div class="page-break"></div>
+  <h1 class="section-title">Section 9: Troubleshooting, Common Pitfalls & FAQs</h1>
+
+  <h2>9.1 Chrome Debugger Warning Banner</h2>
+  <p>
+    When commands requiring hardware events or full-page captures are dispatched in extension mode, Chrome displays a top infobar: <em>"PandaForge started debugging this browser"</em>.
+  </p>
+  <div class="callout warning">
+    <strong>Security Behavior</strong>: This banner is enforced by Google Chromium whenever <code>chrome.debugger.attach()</code> is called. If the user clicks "Cancel", CDP detaches cleanly and PandaForge automatically reverts to synthetic event mode without crashing the agent.
+  </div>
+
+  <h2>9.2 Tab Capture User Gesture Enforcement</h2>
+  <p>
+    Chromium strictly forbids automated audio/video recording via <code>chrome.tabCapture</code> unless a user interaction gesture occurred on the tab. PandaForge registers the global keyboard shortcut <code>Alt+Shift+R</code>, which satisfies the user gesture requirement. If an agent requests video recording remotely without a user gesture, PandaForge automatically falls back to CDP screencasting.
+  </p>
+
+  <h2>9.3 Loopback vs. Public Binding Security</h2>
+  <p>
+    Because PandaForge provides full remote browser automation capabilities, exposing the bridge on a public network interface without authentication represents a critical security risk. When <code>PANDAFORGE_HOST</code> is set to <code>0.0.0.0</code> or an external IP without a <code>PANDAFORGE_TOKEN</code>, the bridge automatically generates a high-entropy cryptographically secure random bearer token and logs it to stdout. All subsequent requests must provide the token in the <code>Authorization: Bearer &lt;token&gt;</code> header.
+  </p>
+
+</body>
+</html>

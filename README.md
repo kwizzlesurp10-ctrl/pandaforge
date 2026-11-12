@@ -105,9 +105,10 @@ pandaforge/
 ├── bridge/               # Node bridge: drivers (launch/attach/extension/remote), WS, HTTP, MCP, recorder
 ├── bridge-vercel/        # serverless bridge for Vercel: per-request Chromium, /api/command + batch, stateless MCP
 ├── dashboard/            # Next.js App Router control room (Vercel / Docker), optional Supabase Auth
+├── files/extension/      # dedicated clean distribution directory for unpacked Chrome MV3 extension
 ├── hf-space/             # Gradio + Playwright Hugging Face Space (sdk: docker)
 ├── examples/             # Claude Desktop + Cursor MCP configs, Node WS, Python, Anthropic examples
-├── scripts/              # e2e extension test, UI preview renderer
+├── scripts/              # build installer, package extension, PDF generator, e2e extension test
 ├── docker/ Dockerfile docker-compose.yml
 ├── supabase/             # config.toml, migrations (sessions/events/artifacts + RLS, storage bucket, realtime), PGlite test
 └── .env.example LICENSE
@@ -139,11 +140,17 @@ Bridge endpoints: `GET /health` · `POST /api/command {cmd,args,tabId?}` · `GET
 
 ### Load the extension (unpacked)
 
-1. `npm run build -w extension` (or `npm run build`)
-2. Open `chrome://extensions`, enable **Developer mode**, click **Load unpacked**, pick `extension/dist`
-3. Pin 🐼 PandaForge. The popup has quick actions; **Open side panel** for the live feed, settings and actions.
-4. For extension mode, start the bridge with `PANDAFORGE_MODE=extension` and set the bridge URL
-   (`ws://localhost:8787/ext`) and token in the side panel ⚙ settings. It auto-reconnects.
+1. Run `npm run package:extension` (or `npm run build`) to populate the dedicated `files/extension/` directory.
+2. Open `chrome://extensions` (Chrome/Chromium), `brave://extensions` (Brave), or `edge://extensions` (Edge).
+3. Enable **Developer mode** (top-right toggle).
+4. Click **Load unpacked** and select the dedicated unpacked folder:
+   - Dedicated repository path: `/home/keef/pandaforge/files/extension`
+   - Build output path: `extension/dist`
+   - Standalone installer path: `~/.local/opt/PandaForge/extension/dist`
+5. Pin 🐼 PandaForge in your extensions toolbar. The popup provides quick actions; click **OPEN SIDE PANEL** for live streaming telemetry, settings, and action runner.
+6. Start the local bridge with `scripts/start-dashboard.sh` (or `PANDAFORGE_MODE=extension node bridge/dist/server.js`) and confirm connection status in the side panel.
+
+For complete browser setup guides and troubleshooting, see [docs/EXTENSION_SETUP.md](docs/EXTENSION_SETUP.md).
 
 Shortcuts: `Alt+Shift+P` opens the popup, `Alt+Shift+R` toggles tab recording (that keypress counts as the user gesture `tabCapture` needs).
 
@@ -193,6 +200,30 @@ port is already taken by a running bridge, it automatically proxies to it. Set `
 
 Agent loop examples: `examples/claude-tool-loop.mjs` (Anthropic Messages API ⇄ MCP tools) and
 `examples/claude-agent-sdk.mjs` (Claude Agent SDK with PandaForge as an HTTP MCP server). `cd examples && npm install` first.
+
+## Standalone Executable Installer
+
+PandaForge provides a self-extracting Linux executable installer (`pandaforge-installer.run`) that deploys Bridge, Standalone Dashboard, Unpacked MV3 Extension, and desktop shortcuts (`~/Desktop/pandaforge-dashboard.desktop`):
+
+```bash
+# Build the installer
+npm run build:installer
+
+# Install with default prefix (~/.local/opt/PandaForge) and desktop shortcut
+./dist/pandaforge-installer.run
+
+# Or install and launch immediately
+./dist/pandaforge-installer.run --start
+```
+
+## Documentation PDF Manual
+
+Compile the complete publication-grade PDF manual:
+
+```bash
+npm run generate:pdf
+```
+Output is compiled to `docs/pandaforge-manual.pdf` with a root convenience symlink at `pandaforge-manual.pdf`.
 
 ## Docker
 

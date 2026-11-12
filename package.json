@@ -16,6 +16,9 @@
   "scripts": {
     "build": "npm run build -w @pandaforge/core && npm run build -w extension && npm run build -w bridge",
     "build:all": "npm run build && npm run build -w dashboard",
+    "build:installer": "node scripts/build-installer.mjs",
+    "package:extension": "node scripts/package-extension.mjs",
+    "generate:pdf": "node scripts/generate-pdf.mjs",
     "typecheck": "npm run typecheck -w @pandaforge/core && npm run typecheck -w extension && npm run typecheck -w bridge",
     "dev:bridge": "npm run dev -w bridge",
     "dev:dashboard": "npm run dev -w dashboard",
