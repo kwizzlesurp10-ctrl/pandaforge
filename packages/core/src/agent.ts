@@ -91,6 +91,9 @@ export function createPageAgent(doc: Document = document) {
     refStats() {
       return refs.stats();
     },
+    elementForRef(ref: string) {
+      return refs.resolve(ref);
+    },
   };
   return api;
 }

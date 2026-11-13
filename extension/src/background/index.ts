@@ -2,6 +2,8 @@
  * 🐼 PandaForge service worker — the necromancer's heart.
  * Wires: bridge WS client, CDP listeners, UI ports, page hooks, recorder, tab-following.
  */
+import "./activity";
+import { releaseAllTabMarks } from "./tabMarking";
 import { connect, disconnect } from "./bridge";
 import { installCdpListeners, attach } from "./cdp";
 import { execute, handleRecorderMessage, recordStart, recordStop, targetTab } from "./commands";
@@ -44,6 +46,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
             return sendResponse({ ok: true, result: await getSettings() });
           case "settings:set": {
             const s = await saveSettings(msg.patch ?? {});
+            if (msg.patch?.showAgentFeedback === false) await releaseAllTabMarks();
             if (msg.patch?.bridgeUrl || msg.patch?.token) {
               disconnect();
               setTimeout(connect, 200);
@@ -109,6 +112,10 @@ chrome.tabs.onRemoved.addListener((tabId) => {
 chrome.alarms.create("pf-keepalive", { periodInMinutes: 0.5 });
 chrome.alarms.onAlarm.addListener(async (a) => {
   if (a.name === "pf-keepalive" && (await getSettings()).autoConnect) connect();
+});
+
+chrome.runtime.onSuspend.addListener(() => {
+  void releaseAllTabMarks();
 });
 
 getSettings().then((s) => { if (s.autoConnect) void connect(); });

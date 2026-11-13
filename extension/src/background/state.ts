@@ -8,6 +8,8 @@ export interface Settings {
   autoAttachDebugger: boolean;
   /** Follow tabs opened by the target tab (popups, target=_blank). */
   followNewTabs: boolean;
+  /** Show in-page panda pulse + neon click glow while the agent drives a tab. */
+  showAgentFeedback: boolean;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -16,6 +18,7 @@ export const DEFAULT_SETTINGS: Settings = {
   autoConnect: true,
   autoAttachDebugger: false,
   followNewTabs: true,
+  showAgentFeedback: true,
 };
 
 export async function getSettings(): Promise<Settings> {
