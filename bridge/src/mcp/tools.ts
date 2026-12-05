@@ -1,6 +1,7 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { CommandName } from "@pandaforge/core/protocol";
 import { z } from "zod";
+import { bus } from "../bus";
 import type { Driver } from "../drivers/types";
 
 const target = {
@@ -25,23 +26,50 @@ export interface McpOptions {
 const STATELESS_HINT =
   "This bridge is SERVERLESS: every tool call starts a fresh browser (no tabs, cookies or refs carry over between calls). Pass `url` to snapshot/markdown/screenshot/click/… to open the page first, or use the `batch` tool for multi-step flows (navigate → snapshot → click @eN → markdown) in one call.";
 
+export const PANDAFORGE_THINK_PROMPT = `You are an autonomous browser-automation agent operating Chrome/Chromium through PandaForge.
+Never fire commands blindly. Before every command, evaluate:
+1. STATE & CONTEXT: Current tab/URL and whether your last snapshot (@eN refs) is fresh or stale.
+2. INTENT & MINIMAL TOOL: Smallest observation or action needed (snapshot(interactiveOnly=true) for UI refs, markdown for reading content, screenshot(kind="annotated") for visual layout).
+3. TARGET & MODE CHECK: Use verified @eN refs from the latest snapshot (priority: ref -> selector -> role+name -> text). Use trusted:true when synthetic events in extension mode may be ignored. Never script chrome:// or restricted pages in extension mode.
+4. RISK & IRREVERSIBILITY: Stop and ask the user before irreversible submissions, payments, deletions, or closing user tabs.
+5. VERIFICATION PLAN: How you will verify the result on the next step (re-snapshot, network_log, or console_logs).
+
+Either call the \`think\` tool before acting, or pass the \`thought\` parameter inline on any PandaForge tool call.`;
+
 export function createMcpServer(driver: Driver, opts: McpOptions = {}): McpServer {
   const server = new McpServer(
     { name: "pandaforge", version: "0.1.0" },
     {
       instructions:
-        "PandaForge drives a real Chrome. Typical loop: navigate → snapshot (get @e refs) → click/type by ref → snapshot again. Use markdown for reading content, screenshot(kind=annotated) to see refs visually." +
+        "PandaForge drives a real Chrome. Always Think-Before-Act: orient (tabs/navigate) → snapshot (get @eN refs) → think (validate ref freshness, trusted input, risk, verification plan via the `think` tool or inline `thought` arg) → act by @eN ref → verify (re-snapshot / console_logs / network_log). Use markdown for reading content, screenshot(kind=annotated) to inspect refs visually." +
         (opts.stateless ? ` ${STATELESS_HINT}` : ""),
     },
   );
-  if (opts.stateless) {
-    const register = server.registerTool.bind(server) as (...a: any[]) => any;
-    (server as any).registerTool = (name: string, cfg: any, cb: any) =>
-      register(name, name === "navigate" || name === "tabs" || name === "batch" ? cfg : { ...cfg, inputSchema: { ...cfg.inputSchema, url: z.string().optional().describe("Serverless bridge: open this URL first (each call starts with a fresh browser)") } }, cb);
-  }
+  const rawRegister = server.registerTool.bind(server) as (...a: any[]) => any;
+  (server as any).registerTool = (name: string, cfg: any, cb: any) => {
+    const inputSchema: Record<string, any> = { ...(cfg.inputSchema ?? {}) };
+    if (name !== "think") {
+      inputSchema.thought = z
+        .string()
+        .optional()
+        .describe("Pre-command reasoning: current state/ref freshness, why this tool, target/mode safety, and verification plan");
+    }
+    if (opts.stateless && name !== "navigate" && name !== "tabs" && name !== "batch" && name !== "think") {
+      inputSchema.url = z
+        .string()
+        .optional()
+        .describe("Serverless bridge: open this URL first (each call starts with a fresh browser)");
+    }
+    return rawRegister(name, { ...cfg, inputSchema }, cb);
+  };
 
   const run = async (cmd: CommandName, args: any): Promise<{ content: Content[]; isError?: boolean }> => {
     try {
+      if (args && "thought" in args) {
+        const { thought, ...rest } = args;
+        if (thought) bus.publish("log", { level: "info", msg: `🧠 [${cmd}] ${String(thought)}` });
+        args = rest;
+      }
       if (opts.stateless && args?.url && cmd !== "navigate") {
         const { url, ...rest } = args;
         await driver.exec("navigate", { url });
@@ -154,7 +182,7 @@ export function createMcpServer(driver: Driver, opts: McpOptions = {}): McpServe
     },
     (a) => run("record_start", a),
   );
-  server.registerTool("record_stop", { description: "Stop recording; returns the saved file path on the bridge host.", inputSchema: {} }, () => run("record_stop", {}));
+  server.registerTool("record_stop", { description: "Stop recording; returns the saved file path on the bridge host.", inputSchema: {} }, (a) => run("record_stop", a));
   server.registerTool(
     "navigate",
     { description: "Navigate the current tab to a URL.", inputSchema: { url: z.string(), waitUntil: z.enum(["load", "domcontentloaded", "networkidle"]).optional() } },
@@ -167,6 +195,46 @@ export function createMcpServer(driver: Driver, opts: McpOptions = {}): McpServe
       inputSchema: { action: z.enum(["list", "new", "switch", "close"]).optional(), id: z.union([z.string(), z.number()]).optional(), url: z.string().optional() },
     },
     (a) => run("tabs", a),
+  );
+  server.registerTool(
+    "think",
+    {
+      description: "Record structured Think-Before-Act reasoning before running PandaForge commands. Publishes the thought to the PandaForge telemetry stream.",
+      inputSchema: {
+        state: z.string().describe("Current tab/URL and whether @eN refs from the last snapshot are fresh or stale"),
+        intent: z.string().describe("Minimal tool/action chosen and why"),
+        targetCheck: z.string().optional().describe("Target @eN ref, trusted:true needs, and restricted-URL check"),
+        risk: z.string().optional().describe("Side effects or irreversibility check (forms, payments, deletions)"),
+        verificationPlan: z.string().describe("How the command outcome will be verified next"),
+      },
+    },
+    async (a) => {
+      const summary = `state=${a.state} | intent=${a.intent}${a.targetCheck ? ` | target=${a.targetCheck}` : ""}${a.risk ? ` | risk=${a.risk}` : ""} | verify=${a.verificationPlan}`;
+      bus.publish("log", { level: "info", msg: `🧠 [think] ${summary}` });
+      return { content: [json({ ok: true, thought: a })] };
+    },
+  );
+  server.registerPrompt(
+    "pandaforge-think",
+    {
+      title: "PandaForge Think-Before-Act Agent",
+      description: "System prompt that enforces structured pre-command reasoning (<pandaforge_thought>) before running PandaForge browser commands.",
+      argsSchema: {
+        task: z.string().optional().describe("Optional task or goal for the browser agent"),
+      },
+    },
+    (args) => ({
+      description: "PandaForge Think-Before-Act system prompt",
+      messages: [
+        {
+          role: "user",
+          content: {
+            type: "text",
+            text: args?.task ? `${PANDAFORGE_THINK_PROMPT}\n\nTask:\n${args.task}` : PANDAFORGE_THINK_PROMPT,
+          },
+        },
+      ],
+    }),
   );
   return server;
 }
