@@ -107,7 +107,9 @@ export function toMarkdown(doc: Document, opts: MarkdownOptions = {}): MarkdownR
   }
   if (!html) {
     const clone = (doc.body ?? doc.documentElement).cloneNode(true) as HTMLElement;
-    clone.querySelectorAll("script,style,noscript,template,#__pandaforge_overlay").forEach((n) => n.remove());
+    clone
+      .querySelectorAll("script,style,noscript,template,#__pandaforge_overlay,#__pandaforge_agent_feedback")
+      .forEach((n) => n.remove());
     html = clone.innerHTML;
   }
   const body = cleanMarkdown(td.turndown(html));

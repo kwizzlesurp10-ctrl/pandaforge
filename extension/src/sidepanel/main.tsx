@@ -10,6 +10,7 @@ interface Settings {
   autoConnect: boolean;
   autoAttachDebugger: boolean;
   followNewTabs: boolean;
+  showAgentFeedback: boolean;
 }
 
 function SettingsForm() {
@@ -25,6 +26,7 @@ function SettingsForm() {
       <label className="chk"><input type="checkbox" checked={s.autoConnect} onChange={(e) => save({ autoConnect: e.target.checked })} /> auto-connect</label>
       <label className="chk"><input type="checkbox" checked={s.autoAttachDebugger} onChange={(e) => save({ autoAttachDebugger: e.target.checked })} /> auto-attach CDP (shows debugging banner)</label>
       <label className="chk"><input type="checkbox" checked={s.followNewTabs} onChange={(e) => save({ followNewTabs: e.target.checked })} /> follow new tabs</label>
+      <label className="chk"><input type="checkbox" checked={s.showAgentFeedback !== false} onChange={(e) => save({ showAgentFeedback: e.target.checked })} /> agent activity overlay (panda pulse + click glow)</label>
       <div className="row">
         <GlitchButton label="CONNECT" tone="cyan" onClick={() => ui("connect")} />
         <GlitchButton label="DISCONNECT" tone="blood" onClick={() => ui("disconnect")} />

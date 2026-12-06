@@ -2,6 +2,7 @@
 import { buildHar } from "@pandaforge/core/har";
 import type { CommandArgs, CommandName, ScreenshotResult, Target, TabInfo } from "@pandaforge/core/protocol";
 import { attach, detach, onScreencastFrame, send } from "./cdp";
+import { ensureContentScript, onAgentClick, onAgentCommand } from "./activity";
 import { consoleBuf, emitBridge, getSettings, log, networkBuf, pushStatus, status } from "./state";
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -21,13 +22,7 @@ export async function targetTab(tabId?: number): Promise<chrome.tabs.Tab> {
 }
 
 async function ensureContent(tabId: number) {
-  try {
-    const r = await chrome.tabs.sendMessage(tabId, { pf: true, op: "ping" });
-    if (r?.ok) return;
-  } catch {
-    /* not injected yet */
-  }
-  await chrome.scripting.executeScript({ target: { tabId }, files: ["content.js"] });
+  await ensureContentScript(tabId);
 }
 
 export async function page<T = any>(tabId: number, op: string, args?: unknown): Promise<T> {
@@ -108,6 +103,7 @@ async function trustedClick(tabId: number, t: Target, button: "left" | "right" |
   await send(tabId, "Input.dispatchMouseEvent", { ...base, type: "mouseMoved", button: "none", clickCount: 0 });
   await send(tabId, "Input.dispatchMouseEvent", { ...base, type: "mousePressed" });
   await send(tabId, "Input.dispatchMouseEvent", { ...base, type: "mouseReleased" });
+  onAgentClick(tabId, { x: center.x, y: center.y, ref: t.ref });
 }
 
 // ---------- recording ----------
@@ -214,6 +210,7 @@ export async function execute(cmd: CommandName | "attach" | "detach" | "settings
   const tab = await targetTab(tabIdIn ?? args?.tabId);
   const tabId = tab.id!;
   log("cmd", `${cmd}`, args);
+  onAgentCommand(tabId, cmd);
   switch (cmd) {
     case "snapshot":
       await maybeAttach(tabId);

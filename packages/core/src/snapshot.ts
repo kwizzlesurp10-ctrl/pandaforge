@@ -46,7 +46,7 @@ export function takeSnapshot(doc: Document, refs: RefRegistry, opts: SnapshotOpt
 
   const walk = (el: Element): SnapshotNode[] => {
     if (SKIP.has(el.tagName)) return [];
-    if (el.id === "__pandaforge_overlay") return [];
+    if (el.id === "__pandaforge_overlay" || el.id === "__pandaforge_agent_feedback") return [];
     if (!includeHidden && !isVisible(el) && el.tagName !== "SLOT") {
       // display:contents and slots have no box but render children
       const style = el.ownerDocument.defaultView?.getComputedStyle(el);
